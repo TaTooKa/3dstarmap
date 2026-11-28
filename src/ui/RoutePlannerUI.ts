@@ -10,6 +10,7 @@ import type {
   StarSectorGraph,
 } from '../logic/types';
 import { SECURITY_COLORS } from '../logic/types';
+import { addPanelMinimizeControl } from './PanelControls';
 import { formatDistance, toParsecs, type DistanceUnit } from './units';
 
 export type ViewColorMode = 'spectral' | 'sector' | 'faction' | 'security';
@@ -30,11 +31,12 @@ export interface RoutePlannerCallbacks {
 }
 
 /**
- * Left-hand navigation HUD: Start/End selectors, waypoint/hazard/range filters,
- * pc/ly unit toggle, grid/drop-line toggles, and interactive route list.
+ * Provides visualization, route-planning, and settings panels for the map.
  */
 export class RoutePlannerUI {
   private readonly el: HTMLElement;
+  private readonly visualizationEl: HTMLElement;
+  private readonly settingsEl: HTMLElement;
   private readonly graph: StarSectorGraph;
   private readonly callbacks: RoutePlannerCallbacks;
 
@@ -82,9 +84,26 @@ export class RoutePlannerUI {
     this.graph = graph;
     this.callbacks = callbacks;
 
+    this.visualizationEl = document.createElement('aside');
+    this.visualizationEl.className = 'hud-panel visualization-panel';
+    container.appendChild(this.visualizationEl);
+
     this.el = document.createElement('aside');
     this.el.className = 'hud-panel route-planner';
     container.appendChild(this.el);
+
+    this.settingsEl = document.createElement('aside');
+    this.settingsEl.className = 'hud-panel settings-panel';
+    container.appendChild(this.settingsEl);
+
+    const routeHeader = document.createElement('div');
+    routeHeader.className = 'panel-header';
+    const routeTitle = document.createElement('h1');
+    routeTitle.className = 'panel-title';
+    routeTitle.textContent = 'Routes';
+    routeHeader.appendChild(routeTitle);
+    addPanelMinimizeControl(this.el, routeHeader, 'Routes', 'R');
+    this.el.appendChild(routeHeader);
 
     this.calculatingEl = document.createElement('div');
     this.calculatingEl.className = 'route-calculating hidden';
@@ -93,14 +112,29 @@ export class RoutePlannerUI {
     this.calculatingEl.textContent = 'Calculating routes...';
     container.appendChild(this.calculatingEl);
 
-    // Header + quick toggles
+    // Visualization header
     const header = document.createElement('div');
     header.className = 'panel-header';
 
     const title = document.createElement('h1');
     title.className = 'panel-title';
-    title.textContent = 'Sector Navigation';
+    title.textContent = 'Visualization';
 
+    header.appendChild(title);
+    addPanelMinimizeControl(
+      this.visualizationEl,
+      header,
+      'Visualization',
+      'V'
+    );
+    this.visualizationEl.appendChild(header);
+
+    // Settings header and toggles
+    const settingsHeader = document.createElement('div');
+    settingsHeader.className = 'panel-header';
+    const settingsTitle = document.createElement('h1');
+    settingsTitle.className = 'panel-title';
+    settingsTitle.textContent = 'Settings';
     const toggles = document.createElement('div');
     toggles.className = 'header-toggles';
 
@@ -119,8 +153,9 @@ export class RoutePlannerUI {
     );
 
     toggles.append(this.unitBtn, gridBtn, dropsBtn);
-    header.append(title, toggles);
-    this.el.appendChild(header);
+    settingsHeader.append(settingsTitle, toggles);
+    addPanelMinimizeControl(this.settingsEl, settingsHeader, 'Settings', 'S');
+    this.settingsEl.appendChild(settingsHeader);
 
     this.factionLegendEl = this.buildLegend(
       Array.from(this.graph.factions.values()).map((f) => ({
@@ -160,7 +195,7 @@ export class RoutePlannerUI {
     );
 
     const modeBar = this.buildModeSelector();
-    this.el.append(
+    this.visualizationEl.append(
       modeBar,
       this.sectorLegendEl,
       this.factionLegendEl,

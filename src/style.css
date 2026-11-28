@@ -68,12 +68,28 @@ body,
   overflow-y: auto;
 }
 
-.route-planner {
+.visualization-panel {
   left: 14px;
+  max-height: calc(50vh - 21px);
+}
+
+.route-planner {
+  top: auto;
+  bottom: 14px;
+  left: 14px;
+  max-height: calc(50vh - 21px);
 }
 
 .system-inspector {
   right: 14px;
+  max-height: calc(50vh - 21px);
+}
+
+.settings-panel {
+  top: auto;
+  right: 14px;
+  bottom: 14px;
+  max-height: calc(50vh - 21px);
 }
 
 .panel-header {
@@ -88,6 +104,49 @@ body,
   font-size: 15px;
   font-weight: 600;
   color: #f8fafc;
+}
+
+.panel-minimize-btn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #bae6fd;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel-minimize-btn:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.panel-minimize-btn:focus-visible {
+  outline: 2px solid rgba(56, 189, 248, 0.8);
+  outline-offset: 2px;
+}
+
+.hud-panel.panel-minimized {
+  width: auto;
+  max-height: none;
+  gap: 0;
+  padding: 6px;
+  overflow: visible;
+}
+
+.hud-panel.panel-minimized > :not(.panel-header),
+.hud-panel.panel-minimized .panel-header > :not(.panel-minimize-btn) {
+  display: none !important;
+}
+
+.hud-panel.panel-minimized .panel-header {
+  gap: 0;
 }
 
 .panel-subtitle {
@@ -598,13 +657,43 @@ body,
 
 @media (max-width: 768px) {
   .hud-panel {
-    width: calc(100vw - 24px);
-    max-height: 44vh;
+    width: calc(50vw - 12px);
+    max-height: calc(50vh - 12px);
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .visualization-panel {
+    top: 8px;
+    left: 8px;
+  }
+
+  .route-planner {
+    bottom: 8px;
+    left: 8px;
   }
 
   .system-inspector {
-    top: auto;
-    bottom: 12px;
-    right: 12px;
+    top: 8px;
+    right: 8px;
+  }
+
+  .settings-panel {
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .panel-title {
+    font-size: 13px;
+  }
+
+  .mode-btn {
+    padding: 3px 2px;
+    font-size: 9px;
+  }
+
+  .security-filter-toggle {
+    padding: 5px 2px;
+    font-size: 8px;
   }
 }

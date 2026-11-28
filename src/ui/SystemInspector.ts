@@ -1,4 +1,5 @@
 import type { StarNode, StarSectorGraph } from '../logic/types';
+import { addPanelMinimizeControl } from './PanelControls';
 import { formatDistance, type DistanceUnit } from './units';
 
 export interface SystemInspectorCallbacks {
@@ -83,6 +84,7 @@ export class SystemInspector {
     });
 
     header.append(titleWrap, closeBtn);
+    addPanelMinimizeControl(this.el, header, 'System Info', 'I');
     this.el.appendChild(header);
 
     // Quick route actions
