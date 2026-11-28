@@ -92,6 +92,32 @@ body,
   max-height: calc(50vh - 21px);
 }
 
+.settings-status {
+  color: #fca5a5;
+  font-size: 11px;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.settings-section + .settings-section {
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.settings-control-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.settings-unit-options .chip-btn {
+  flex: 1;
+}
+
 .panel-header {
   display: flex;
   align-items: flex-start;
@@ -153,13 +179,6 @@ body,
   margin-top: 2px;
   font-size: 11px;
   color: #94a3b8;
-}
-
-.header-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
 }
 
 .mode-segmented {

@@ -51,7 +51,7 @@ export class RoutePlannerUI {
     SecurityLevel,
     HTMLButtonElement
   >();
-  private readonly unitBtn: HTMLButtonElement;
+  private readonly unitButtons = new Map<DistanceUnit, HTMLButtonElement>();
   private readonly summaryEl: HTMLDivElement;
   private readonly routeListEl: HTMLDivElement;
   private readonly factionLegendEl: HTMLDivElement;
@@ -135,15 +135,41 @@ export class RoutePlannerUI {
     const settingsTitle = document.createElement('h1');
     settingsTitle.className = 'panel-title';
     settingsTitle.textContent = 'Settings';
-    const toggles = document.createElement('div');
-    toggles.className = 'header-toggles';
+    settingsHeader.appendChild(settingsTitle);
+    addPanelMinimizeControl(this.settingsEl, settingsHeader, 'Settings', 'S');
+    this.settingsEl.appendChild(settingsHeader);
 
-    this.unitBtn = document.createElement('button');
-    this.unitBtn.type = 'button';
-    this.unitBtn.className = 'chip-btn active';
-    this.unitBtn.textContent = 'ly';
-    this.unitBtn.title = 'Toggle light-years / parsecs';
-    this.unitBtn.addEventListener('click', () => this.toggleUnit());
+    const distanceUnitsSection = document.createElement('section');
+    distanceUnitsSection.className = 'settings-section';
+    const distanceUnitsTitle = document.createElement('div');
+    distanceUnitsTitle.className = 'field-label';
+    distanceUnitsTitle.textContent = 'DISTANCE UNITS';
+    const distanceUnitButtons = document.createElement('div');
+    distanceUnitButtons.className =
+      'settings-control-row settings-unit-options';
+    for (const [unit, label] of [
+      ['ly', 'Light Years'],
+      ['pc', 'Parsecs'],
+    ] as const) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `chip-btn ${unit === this.unit ? 'active' : ''}`;
+      button.textContent = label;
+      button.setAttribute('aria-pressed', String(unit === this.unit));
+      button.addEventListener('click', () => this.setUnit(unit));
+      this.unitButtons.set(unit, button);
+      distanceUnitButtons.appendChild(button);
+    }
+    distanceUnitsSection.append(distanceUnitsTitle, distanceUnitButtons);
+    this.settingsEl.appendChild(distanceUnitsSection);
+
+    const visualSettingsSection = document.createElement('section');
+    visualSettingsSection.className = 'settings-section';
+    const visualSettingsTitle = document.createElement('div');
+    visualSettingsTitle.className = 'field-label';
+    visualSettingsTitle.textContent = 'VISUAL';
+    const visualControls = document.createElement('div');
+    visualControls.className = 'settings-control-row';
 
     const gridBtn = this.makeToggleChip('Grid', true, (v) =>
       this.callbacks.onToggleGrid(v)
@@ -151,11 +177,51 @@ export class RoutePlannerUI {
     const dropsBtn = this.makeToggleChip('Drops', false, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
+    const fullscreenBtn = document.createElement('button');
+    fullscreenBtn.type = 'button';
+    fullscreenBtn.className = 'chip-btn';
+    fullscreenBtn.textContent = 'Fullscreen';
+    fullscreenBtn.title = 'Toggle fullscreen mode';
+    fullscreenBtn.setAttribute('aria-pressed', 'false');
 
-    toggles.append(this.unitBtn, gridBtn, dropsBtn);
-    settingsHeader.append(settingsTitle, toggles);
-    addPanelMinimizeControl(this.settingsEl, settingsHeader, 'Settings', 'S');
-    this.settingsEl.appendChild(settingsHeader);
+    const fullscreenStatus = document.createElement('div');
+    fullscreenStatus.className = 'settings-status hidden';
+    fullscreenStatus.setAttribute('role', 'status');
+    fullscreenStatus.setAttribute('aria-live', 'polite');
+
+    const updateFullscreenButton = () => {
+      const isFullscreen = document.fullscreenElement !== null;
+      fullscreenBtn.textContent = isFullscreen ? 'Exit fullscreen' : 'Fullscreen';
+      fullscreenBtn.classList.toggle('active', isFullscreen);
+      fullscreenBtn.setAttribute('aria-pressed', String(isFullscreen));
+      fullscreenStatus.textContent = '';
+      fullscreenStatus.classList.add('hidden');
+    };
+
+    fullscreenBtn.addEventListener('click', async () => {
+      fullscreenStatus.classList.add('hidden');
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (error) {
+        const detail =
+          error instanceof Error ? error.message : String(error);
+        fullscreenStatus.textContent = `Fullscreen unavailable: ${detail}`;
+        fullscreenStatus.classList.remove('hidden');
+      }
+    });
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+
+    visualControls.append(gridBtn, dropsBtn, fullscreenBtn);
+    visualSettingsSection.append(
+      visualSettingsTitle,
+      visualControls,
+      fullscreenStatus
+    );
+    this.settingsEl.appendChild(visualSettingsSection);
 
     this.factionLegendEl = this.buildLegend(
       Array.from(this.graph.factions.values()).map((f) => ({
@@ -379,9 +445,14 @@ export class RoutePlannerUI {
     });
   }
 
-  private toggleUnit(): void {
-    this.unit = this.unit === 'ly' ? 'pc' : 'ly';
-    this.unitBtn.textContent = this.unit;
+  private setUnit(unit: DistanceUnit): void {
+    if (this.unit === unit) return;
+    this.unit = unit;
+    for (const [buttonUnit, button] of this.unitButtons) {
+      const isActive = buttonUnit === unit;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    }
     this.rangeUnitLabel.textContent = this.unit;
     this.callbacks.onUnitChange(this.unit);
     this.recompute();
@@ -710,9 +781,11 @@ export class RoutePlannerUI {
     btn.type = 'button';
     btn.className = `chip-btn ${active ? 'active' : ''}`;
     btn.textContent = label;
+    btn.setAttribute('aria-pressed', String(active));
     btn.addEventListener('click', () => {
       active = !active;
       btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
       onChange(active);
     });
     return btn;
