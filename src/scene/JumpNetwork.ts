@@ -67,7 +67,12 @@ function createRouteGlowMaterial(
   }
   material.fragmentShader = material.fragmentShader.replace(
     alphaDeclaration,
-    'float glow = pow(max(0.0, 1.0 - abs(vUv.y)), 2.4) * 0.95;\n\t\t\tfloat alpha = opacity * glow;'
+    `float dashPhase = mod(vLineDistance + dashOffset, dashSize + gapSize);
+			float dashFade =
+				smoothstep(0.0, dashSize * 0.2, dashPhase) *
+				(1.0 - smoothstep(dashSize * 0.8, dashSize, dashPhase));
+			float glow = exp(-abs(vUv.y) * 4.0);
+			float alpha = opacity * glow * dashFade;`
   );
   return material;
 }
@@ -270,7 +275,7 @@ export class JumpNetwork {
 
     this.corridorGlowMaterial = createRouteGlowMaterial(
       JUMP_LINE_COLOR,
-      13,
+      7,
       0.08
     );
 
@@ -288,7 +293,7 @@ export class JumpNetwork {
 
     this.activeRouteGlowMaterial = createRouteGlowMaterial(
       HIGHLIGHTED_ROUTE_COLOR,
-      13,
+      8,
       0.09
     );
   }
@@ -616,9 +621,9 @@ export class JumpNetwork {
       (Math.sin((timeSeconds * Math.PI * 2) / ROUTE_PULSE_PERIOD_SECONDS) + 1) /
       2;
     this.corridorMaterial.opacity = 0.35 + pulse * 0.2;
-    this.corridorGlowMaterial.opacity = 0.08 + pulse * 0.22;
+    this.corridorGlowMaterial.opacity = 0.04 + pulse * 0.12;
     this.activeRouteMaterial.opacity = 0.72 + pulse * 0.26;
-    this.activeRouteGlowMaterial.opacity = 0.35 + pulse * 0.45;
+    this.activeRouteGlowMaterial.opacity = 0.12 + pulse * 0.24;
 
     const dashCycle = ROUTE_DASH_SIZE + ROUTE_GAP_SIZE;
     const dashOffset = -((timeSeconds * ROUTE_DASH_SPEED) % dashCycle);
