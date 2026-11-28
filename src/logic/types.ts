@@ -158,6 +158,7 @@ export interface StarSectorGraph {
 export interface RouteFilterOptions {
   extraHops?: number;
   maxRoutes?: number;
+  maxSearchSteps?: number;
   maxHopDistance?: number;
   wormholesIgnoreRange?: boolean;
   avoidHazards?: boolean;

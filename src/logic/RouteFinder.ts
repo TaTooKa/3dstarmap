@@ -6,6 +6,8 @@ import type {
   StarSectorGraph,
 } from './types';
 
+export const DEFAULT_MAX_SEARCH_STEPS = 100_000_000;
+
 function isEdgeAllowed(edge: GraphEdge, options: RouteFilterOptions): boolean {
   if (options.avoidHazards && (edge.type === 'hazard' || Boolean(edge.hazard))) {
     return false;
@@ -50,7 +52,7 @@ function bfsMinHops(
 
 /**
  * Finds all simple jump routes between startId and endId within
- * (minHops + extraHops) jumps, guarded by a maxRoutes cap.
+ * (minHops + extraHops) jumps, guarded by route and search-step caps.
  */
 export function findAllRoutes(
   graph: StarSectorGraph,
@@ -100,10 +102,16 @@ export function findAllRoutes(
 
   const extraHops = options.extraHops ?? 2;
   const maxRoutes = options.maxRoutes ?? 50;
+  const requestedSearchSteps =
+    options.maxSearchSteps ?? DEFAULT_MAX_SEARCH_STEPS;
+  const maxSearchSteps = Number.isFinite(requestedSearchSteps)
+    ? Math.max(0, Math.floor(requestedSearchSteps))
+    : DEFAULT_MAX_SEARCH_STEPS;
   const maxHops = minHops + extraHops;
 
   const routes: RouteResult[] = [];
   let truncated = false;
+  let searchSteps = 0;
 
   const visited = new Set<string>([startId]);
   const pathStars: string[] = [startId];
@@ -133,6 +141,12 @@ export function findAllRoutes(
 
     const neighbors = graph.adjacency.get(currentId) ?? [];
     for (const { to, edge } of neighbors) {
+      if (searchSteps >= maxSearchSteps) {
+        truncated = true;
+        return;
+      }
+      searchSteps++;
+
       if (visited.has(to) || !isEdgeAllowed(edge, options)) continue;
 
       visited.add(to);

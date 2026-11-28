@@ -105,6 +105,14 @@ describe('RouteFinder', () => {
     expect(res.truncated).toBe(true);
   });
 
+  it('stops route enumeration at the search-step limit', () => {
+    const graph = makeTestGraph();
+    const res = findAllRoutes(graph, 'A', 'C', { maxSearchSteps: 1 });
+    expect(res.routes).toEqual([]);
+    expect(res.minHops).toBe(2);
+    expect(res.truncated).toBe(true);
+  });
+
   it('loads and routes across the generated sector dataset', () => {
     const dataDir = path.resolve(process.cwd(), 'public/data');
     const starsData = JSON.parse(

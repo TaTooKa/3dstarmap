@@ -1,4 +1,7 @@
-import { findAllRoutes } from '../logic/RouteFinder';
+import {
+  DEFAULT_MAX_SEARCH_STEPS,
+  findAllRoutes,
+} from '../logic/RouteFinder';
 import type {
   RouteResult,
   RouteSearchResponse,
@@ -37,17 +40,20 @@ export class RoutePlannerUI {
   private readonly maxRangeInput: HTMLInputElement;
   private readonly rangeUnitLabel: HTMLSpanElement;
   private readonly extraHopsSelect: HTMLSelectElement;
+  private readonly maxSearchStepsInput: HTMLInputElement;
   private readonly avoidHazardsCheck: HTMLInputElement;
   private readonly unitBtn: HTMLButtonElement;
   private readonly summaryEl: HTMLDivElement;
   private readonly routeListEl: HTMLDivElement;
   private readonly factionLegendEl: HTMLDivElement;
   private readonly sectorLegendEl: HTMLDivElement;
+  private readonly calculatingEl: HTMLDivElement;
 
   private unit: DistanceUnit = 'ly';
   private viewMode: ViewColorMode = 'spectral';
   private readonly selectedSectors = new Set<string>();
   private readonly selectedFactions = new Set<string>();
+  private searchGeneration = 0;
   private selectedRouteIndex: number | null = null;
   private currentRoutes: RouteResult[] = [];
 
@@ -62,6 +68,13 @@ export class RoutePlannerUI {
     this.el = document.createElement('aside');
     this.el.className = 'hud-panel route-planner';
     container.appendChild(this.el);
+
+    this.calculatingEl = document.createElement('div');
+    this.calculatingEl.className = 'route-calculating hidden';
+    this.calculatingEl.setAttribute('role', 'status');
+    this.calculatingEl.setAttribute('aria-live', 'polite');
+    this.calculatingEl.textContent = 'Calculating routes...';
+    container.appendChild(this.calculatingEl);
 
     // Header + quick toggles
     const header = document.createElement('div');
@@ -193,6 +206,18 @@ export class RoutePlannerUI {
     }
     filters.appendChild(this.makeField('Detour Allowance', this.extraHopsSelect));
 
+    this.maxSearchStepsInput = document.createElement('input');
+    this.maxSearchStepsInput.type = 'number';
+    this.maxSearchStepsInput.min = '1';
+    this.maxSearchStepsInput.step = '10000';
+    this.maxSearchStepsInput.value = String(DEFAULT_MAX_SEARCH_STEPS);
+    this.maxSearchStepsInput.className = 'input-control';
+    this.maxSearchStepsInput.title =
+      'Higher limits can find more routes but may take longer.';
+    filters.appendChild(
+      this.makeField('Max Search Steps', this.maxSearchStepsInput)
+    );
+
     const hazardLabel = document.createElement('label');
     hazardLabel.className = 'checkbox-row';
     this.avoidHazardsCheck = document.createElement('input');
@@ -226,6 +251,7 @@ export class RoutePlannerUI {
       control.addEventListener('change', () => this.recompute());
     }
     this.maxRangeInput.addEventListener('input', () => this.recompute());
+    this.maxSearchStepsInput.addEventListener('input', () => this.recompute());
   }
 
   public setStart(starId: string): void {
@@ -239,6 +265,8 @@ export class RoutePlannerUI {
   }
 
   public clearRoute(): void {
+    this.searchGeneration++;
+    this.calculatingEl.classList.add('hidden');
     this.startSelect.value = '';
     this.endSelect.value = '';
     this.waypointSelect.value = '';
@@ -262,7 +290,8 @@ export class RoutePlannerUI {
     this.recompute();
   }
 
-  private recompute(): void {
+  private async recompute(): Promise<void> {
+    const searchGeneration = ++this.searchGeneration;
     const startId = this.startSelect.value;
     const endId = this.endSelect.value;
 
@@ -270,6 +299,7 @@ export class RoutePlannerUI {
     this.callbacks.onRouteSelect(null);
 
     if (!startId || !endId) {
+      this.calculatingEl.classList.add('hidden');
       this.currentRoutes = [];
       this.summaryEl.textContent = 'Select a start and destination system.';
       this.routeListEl.replaceChildren();
@@ -289,25 +319,50 @@ export class RoutePlannerUI {
         ? toParsecs(rawRange, this.unit)
         : undefined;
 
-    const response = findAllRoutes(this.graph, startId, endId, {
+    const options = {
       extraHops: Number(this.extraHopsSelect.value),
       maxRoutes: 50,
+      maxSearchSteps: this.getMaxSearchSteps(),
       maxHopDistance,
       avoidHazards: this.avoidHazardsCheck.checked,
       requiredWaypointId: this.waypointSelect.value || undefined,
+    };
+
+    this.calculatingEl.classList.remove('hidden');
+    await new Promise<void>((resolve) => {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => resolve());
+      });
     });
 
-    this.currentRoutes = response.routes;
-    this.renderRoutes(response);
-    this.callbacks.onRoutesChanged(response);
+    if (searchGeneration !== this.searchGeneration) return;
+
+    try {
+      const response = findAllRoutes(this.graph, startId, endId, options);
+      this.currentRoutes = response.routes;
+      this.renderRoutes(response);
+      this.callbacks.onRoutesChanged(response);
+    } finally {
+      if (searchGeneration === this.searchGeneration) {
+        this.calculatingEl.classList.add('hidden');
+      }
+    }
+  }
+
+  private getMaxSearchSteps(): number {
+    const value = this.maxSearchStepsInput.valueAsNumber;
+    return Number.isFinite(value) && value >= 1
+      ? Math.floor(value)
+      : DEFAULT_MAX_SEARCH_STEPS;
   }
 
   private renderRoutes(response: RouteSearchResponse): void {
     this.routeListEl.replaceChildren();
 
     if (response.minHops === null || response.routes.length === 0) {
-      this.summaryEl.textContent =
-        'No route available under current filters.';
+      this.summaryEl.textContent = response.truncated
+        ? 'Search limit reached; route results may be incomplete.'
+        : 'No route available under current filters.';
       return;
     }
 

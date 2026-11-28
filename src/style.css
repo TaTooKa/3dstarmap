@@ -34,6 +34,19 @@ body,
   pointer-events: auto;
 }
 
+#ui-overlay > .route-calculating {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 8, 20, 0.3);
+  color: #f8fafc;
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
 .hidden {
   display: none !important;
 }
