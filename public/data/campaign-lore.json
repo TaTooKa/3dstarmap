@@ -46,6 +46,7 @@
       "displayName": "Sirius",
       "faction": "Sirian Freeholders",
       "techLevel": "TL-4",
+      "security": "HiSec",
       "planets": ["New Alexandria", "Canis Prime"],
       "notes": "Major commercial hub and capital of the Sirian Freeholders."
     },
@@ -60,12 +61,14 @@
       "displayName": "Vega",
       "faction": "Lyran Concordat",
       "techLevel": "TL-5",
+      "security": "HiSec",
       "planets": ["Lyra Prime", "Aethelgard"],
       "notes": "Capital of the Lyran Concordat and center of orbital shipwrights."
     },
     "113008": {
       "displayName": "Fomalhaut",
       "faction": "Fomalhaut Hegemony",
+      "security": "HiSec",
       "techLevel": "TL-4",
       "planets": ["Dagon", "Cinder Belt"],
       "notes": "Fortified capital of the Fomalhaut Hegemony."
@@ -73,6 +76,7 @@
     "69451": {
       "displayName": "Arcturus",
       "faction": "Arcturian Republic",
+      "security": "HiSec",
       "techLevel": "TL-4",
       "planets": ["Arcturus IV", "Beacon Station"],
       "notes": "Capital of the Arcturian Republic and frontier assembly."

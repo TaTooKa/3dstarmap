@@ -8,6 +8,7 @@ import type {
   GraphEdge,
   JumpType,
   RouteResult,
+  StarNode,
   StarSectorGraph,
 } from '../logic/types';
 
@@ -22,6 +23,18 @@ const HIGHLIGHTED_ROUTE_COLOR = 0x86efac;
 const ROUTE_DASH_SIZE = 0.06;
 const ROUTE_GAP_SIZE = 0.04;
 const ROUTE_PULSE_PERIOD_SECONDS = 1.0;
+const CLOUD_PARTICLES_PER_STAR = 1;
+const CLOUD_STAR_SPREAD = 0.2;
+const CLOUD_EDGE_SPACING = 0.075;
+const CLOUD_EDGE_SPREAD = 0.55;
+const CLOUD_PARTICLES_PER_EDGE_SAMPLE = 3;
+const CLOUD_MAX_PARTICLES_PER_EDGE = 64;
+
+type ConstellationInfo = { key: string; color: string };
+type GetConstellationInfo = (
+  a: StarNode,
+  b: StarNode
+) => ConstellationInfo | null;
 
 function createRouteGlowMaterial(
   color: number,
@@ -51,6 +64,94 @@ function createRouteGlowMaterial(
   return material;
 }
 
+function createCloudMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uOpacityScale: { value: 1 },
+    },
+    vertexShader: `
+      uniform float uPixelRatio;
+      attribute float aSize;
+      attribute float aOpacity;
+      attribute vec3 color;
+      varying vec3 vColor;
+      varying float vOpacity;
+      void main() {
+        vColor = color;
+        vOpacity = aOpacity;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp(
+          aSize * (800.0 * uPixelRatio / max(1.0, -mvPosition.z)),
+          8.0,
+          120.0
+        );
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacityScale;
+      varying vec3 vColor;
+      varying float vOpacity;
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float dist = length(uv) * 2.0;
+        if (dist > 1.0) discard;
+        float falloff = exp(-dist * dist * 2.8);
+        gl_FragColor = vec4(vColor, vOpacity * falloff * uOpacityScale);
+      }
+    `,
+    toneMapped: false,
+  });
+}
+
+function createSeededRandom(seed: string): () => number {
+  let state = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    state = Math.imul(state ^ seed.charCodeAt(i), 16777619);
+  }
+
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function randomOffset(
+  random: () => number,
+  maxRadius: number
+): THREE.Vector3 {
+  const z = random() * 2 - 1;
+  const angle = random() * Math.PI * 2;
+  const radius = maxRadius * Math.cbrt(random());
+  const planarRadius = Math.sqrt(1 - z * z);
+  return new THREE.Vector3(
+    radius * planarRadius * Math.cos(angle),
+    radius * planarRadius * Math.sin(angle),
+    radius * z
+  );
+}
+
+function randomPerpendicularOffset(
+  random: () => number,
+  maxRadius: number,
+  normal: THREE.Vector3,
+  binormal: THREE.Vector3
+): THREE.Vector3 {
+  const angle = random() * Math.PI * 2;
+  const radius = maxRadius * Math.sqrt(random());
+  const normalAmount = Math.cos(angle) * radius;
+  const binormalAmount = Math.sin(angle) * radius;
+  return new THREE.Vector3(
+    normal.x * normalAmount + binormal.x * binormalAmount,
+    normal.y * normalAmount + binormal.y * binormalAmount,
+    normal.z * normalAmount + binormal.z * binormalAmount
+  );
+}
+
 const BASE_STYLES: Record<JumpType, BaseStyleConfig> = {
   standard: { color: 0x475569, baseOpacity: 0.35 },
   patrolled: { color: 0xeab308, baseOpacity: 0.68 },
@@ -70,12 +171,26 @@ interface ConstellationEdge {
   color: string;
 }
 
+interface ConstellationCloudParticle {
+  x: number;
+  y: number;
+  z: number;
+  key: string;
+  color: string;
+  size: number;
+  opacity: number;
+}
+
 interface ConstellationLayerState {
   group: THREE.Group;
   edges: ConstellationEdge[];
+  cloudParticles: ConstellationCloudParticle[];
+  cloudGroupKeys: Set<string>;
   mesh: LineSegments2 | null;
+  cloudMesh: THREE.Points | null;
   neutralMesh: THREE.LineSegments | null;
   material: LineMaterial;
+  cloudMaterial: THREE.ShaderMaterial;
 }
 
 /**
@@ -238,13 +353,30 @@ export class JumpNetwork {
 
   private createConstellationState(
     targetGroup: THREE.Group,
-    getGroupInfo: (
-      a: StarSectorGraph['starsById'] extends Map<string, infer V> ? V : never,
-      b: StarSectorGraph['starsById'] extends Map<string, infer V> ? V : never
-    ) => { key: string; color: string } | null
+    getGroupInfo: GetConstellationInfo
   ): ConstellationLayerState {
     const allPositions: number[] = [];
     const constellationEdges: ConstellationEdge[] = [];
+    const cloudParticles: ConstellationCloudParticle[] = [];
+
+    for (const star of this.graph.starsById.values()) {
+      const info = getGroupInfo(star, star);
+      if (!info) continue;
+
+      const random = createSeededRandom(`${info.key}:${star.id}`);
+      for (let i = 0; i < CLOUD_PARTICLES_PER_STAR; i++) {
+        const offset = randomOffset(random, CLOUD_STAR_SPREAD);
+        cloudParticles.push({
+          x: star.x + offset.x,
+          y: star.y + offset.y,
+          z: star.z + offset.z,
+          key: info.key,
+          color: info.color,
+          size: 0.7 + random() * 0.5,
+          opacity: 0.015 + random() * 0.01,
+        });
+      }
+    }
 
     for (const edge of this.graph.edges) {
       const a = this.graph.starsById.get(edge.from);
@@ -264,6 +396,53 @@ export class JumpNetwork {
           key: info.key,
           color: info.color,
         });
+
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dz = b.z - a.z;
+        const length = Math.hypot(dx, dy, dz);
+        if (length === 0) continue;
+
+        const direction = new THREE.Vector3(dx, dy, dz).multiplyScalar(
+          1 / length
+        );
+        const reference =
+          Math.abs(direction.z) < 0.9
+            ? new THREE.Vector3(0, 0, 1)
+            : new THREE.Vector3(0, 1, 0);
+        const normal = new THREE.Vector3()
+          .crossVectors(direction, reference)
+          .normalize();
+        const binormal = new THREE.Vector3()
+          .crossVectors(direction, normal)
+          .normalize();
+        const particleCount = Math.min(
+          CLOUD_MAX_PARTICLES_PER_EDGE,
+          Math.max(2, Math.ceil(length / CLOUD_EDGE_SPACING))
+        );
+        const random = createSeededRandom(
+          `${info.key}:${edge.from}:${edge.to}`
+        );
+        for (let i = 0; i < particleCount; i++) {
+          const t = (i + 0.2 + random() * 0.6) / particleCount;
+          for (let j = 0; j < CLOUD_PARTICLES_PER_EDGE_SAMPLE; j++) {
+            const offset = randomPerpendicularOffset(
+              random,
+              CLOUD_EDGE_SPREAD,
+              normal,
+              binormal
+            );
+            cloudParticles.push({
+              x: a.x + dx * t + offset.x,
+              y: a.y + dy * t + offset.y,
+              z: a.z + dz * t + offset.z,
+              key: info.key,
+              color: info.color,
+              size: 1.1 + random() * 0.7,
+              opacity: 0.015 + random() * 0.01,
+            });
+          }
+        }
       }
     }
 
@@ -298,9 +477,13 @@ export class JumpNetwork {
     const state: ConstellationLayerState = {
       group: targetGroup,
       edges: constellationEdges,
+      cloudParticles,
+      cloudGroupKeys: new Set(cloudParticles.map((particle) => particle.key)),
       mesh: null,
+      cloudMesh: null,
       neutralMesh,
       material,
+      cloudMaterial: createCloudMaterial(),
     };
     this.rebuildConstellationMesh(state, null);
     return state;
@@ -315,20 +498,69 @@ export class JumpNetwork {
       state.mesh.geometry.dispose();
       state.mesh = null;
     }
+    if (state.cloudMesh) {
+      state.group.remove(state.cloudMesh);
+      state.cloudMesh.geometry.dispose();
+      state.cloudMesh = null;
+    }
 
     const hasFilter = Boolean(activeFilter && activeFilter.size > 0);
+    const visibleCloudGroupCount = hasFilter
+      ? Array.from(activeFilter!).filter((key) => state.cloudGroupKeys.has(key))
+          .length
+      : state.cloudGroupKeys.size;
+    state.cloudMaterial.uniforms.uOpacityScale.value = Math.min(
+      1,
+      1.25 / Math.sqrt(Math.max(1, visibleCloudGroupCount))
+    );
     if (state.neutralMesh) {
       state.neutralMesh.visible = !hasFilter;
     }
     const positions: number[] = [];
     const colors: number[] = [];
     const color = new THREE.Color();
+    const cloudPositions: number[] = [];
+    const cloudColors: number[] = [];
+    const cloudSizes: number[] = [];
+    const cloudOpacities: number[] = [];
 
     for (const e of state.edges) {
       if (hasFilter && !activeFilter!.has(e.key)) continue;
       color.set(e.color);
       positions.push(e.ax, e.ay, e.az, e.bx, e.by, e.bz);
       colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+    }
+
+    for (const particle of state.cloudParticles) {
+      if (hasFilter && !activeFilter!.has(particle.key)) continue;
+      color.set(particle.color);
+      cloudPositions.push(particle.x, particle.y, particle.z);
+      cloudColors.push(color.r, color.g, color.b);
+      cloudSizes.push(particle.size);
+      cloudOpacities.push(particle.opacity);
+    }
+
+    if (cloudPositions.length > 0) {
+      const cloudGeometry = new THREE.BufferGeometry();
+      cloudGeometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(cloudPositions, 3)
+      );
+      cloudGeometry.setAttribute(
+        'color',
+        new THREE.Float32BufferAttribute(cloudColors, 3)
+      );
+      cloudGeometry.setAttribute(
+        'aSize',
+        new THREE.Float32BufferAttribute(cloudSizes, 1)
+      );
+      cloudGeometry.setAttribute(
+        'aOpacity',
+        new THREE.Float32BufferAttribute(cloudOpacities, 1)
+      );
+      state.cloudMesh = new THREE.Points(cloudGeometry, state.cloudMaterial);
+      state.cloudMesh.renderOrder = 0;
+      state.group.add(state.cloudMesh);
     }
 
     if (positions.length === 0) return;
