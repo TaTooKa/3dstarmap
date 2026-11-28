@@ -17,6 +17,40 @@ interface BaseStyleConfig {
   dashed?: boolean;
 }
 
+const JUMP_LINE_COLOR = 0x22c55e;
+const HIGHLIGHTED_ROUTE_COLOR = 0x86efac;
+const ROUTE_DASH_SIZE = 0.06;
+const ROUTE_GAP_SIZE = 0.04;
+const ROUTE_PULSE_PERIOD_SECONDS = 1.0;
+
+function createRouteGlowMaterial(
+  color: number,
+  linewidth: number,
+  opacity: number
+): LineMaterial {
+  const material = new LineMaterial({
+    color,
+    linewidth,
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    dashed: true,
+    dashSize: ROUTE_DASH_SIZE,
+    gapSize: ROUTE_GAP_SIZE,
+    depthWrite: false,
+    resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
+  });
+  const alphaDeclaration = 'float alpha = opacity;';
+  if (!material.fragmentShader.includes(alphaDeclaration)) {
+    throw new Error('Unable to apply the route glow shader.');
+  }
+  material.fragmentShader = material.fragmentShader.replace(
+    alphaDeclaration,
+    'float glow = pow(max(0.0, 1.0 - abs(vUv.y)), 2.4) * 0.95;\n\t\t\tfloat alpha = opacity * glow;'
+  );
+  return material;
+}
+
 const BASE_STYLES: Record<JumpType, BaseStyleConfig> = {
   standard: { color: 0x475569, baseOpacity: 0.35 },
   patrolled: { color: 0xeab308, baseOpacity: 0.68 },
@@ -69,9 +103,13 @@ export class JumpNetwork {
 
   private readonly corridorMaterial: LineMaterial;
   private corridorMesh: LineSegments2 | null = null;
+  private readonly corridorGlowMaterial: LineMaterial;
+  private corridorGlowMesh: LineSegments2 | null = null;
 
   private readonly activeRouteMaterial: LineMaterial;
   private activeRouteMesh: Line2 | null = null;
+  private readonly activeRouteGlowMaterial: LineMaterial;
+  private activeRouteGlowMesh: Line2 | null = null;
 
   constructor(graph: StarSectorGraph) {
     this.graph = graph;
@@ -100,22 +138,40 @@ export class JumpNetwork {
     this.group.add(this.typeGroup, this.sectorGroup, this.factionGroup);
 
     this.corridorMaterial = new LineMaterial({
-      color: 0x38bdf8,
+      color: JUMP_LINE_COLOR,
       linewidth: 3.5,
       transparent: true,
       opacity: 0.55,
+      dashed: true,
+      dashSize: ROUTE_DASH_SIZE,
+      gapSize: ROUTE_GAP_SIZE,
       depthWrite: false,
       resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
     });
 
+    this.corridorGlowMaterial = createRouteGlowMaterial(
+      JUMP_LINE_COLOR,
+      13,
+      0.08
+    );
+
     this.activeRouteMaterial = new LineMaterial({
-      color: 0xfef08a,
+      color: HIGHLIGHTED_ROUTE_COLOR,
       linewidth: 5,
       transparent: true,
       opacity: 0.98,
+      dashed: true,
+      dashSize: ROUTE_DASH_SIZE,
+      gapSize: ROUTE_GAP_SIZE,
       depthWrite: false,
       resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
     });
+
+    this.activeRouteGlowMaterial = createRouteGlowMaterial(
+      HIGHLIGHTED_ROUTE_COLOR,
+      13,
+      0.09
+    );
   }
 
   private buildBaseLayers(): void {
@@ -304,12 +360,28 @@ export class JumpNetwork {
 
   public setResolution(width: number, height: number): void {
     this.corridorMaterial.resolution.set(width, height);
+    this.corridorGlowMaterial.resolution.set(width, height);
     this.activeRouteMaterial.resolution.set(width, height);
+    this.activeRouteGlowMaterial.resolution.set(width, height);
     this.sectorState.material.resolution.set(width, height);
     this.factionState.material.resolution.set(width, height);
   }
 
+  public update(timeSeconds: number): void {
+    const pulse =
+      (Math.sin((timeSeconds * Math.PI * 2) / ROUTE_PULSE_PERIOD_SECONDS) + 1) /
+      2;
+    this.corridorMaterial.opacity = 0.35 + pulse * 0.2;
+    this.corridorGlowMaterial.opacity = 0.08 + pulse * 0.22;
+    this.activeRouteMaterial.opacity = 0.72 + pulse * 0.26;
+    this.activeRouteGlowMaterial.opacity = 0.35 + pulse * 0.45;
+  }
+
   public highlightCorridor(edgeIds: Set<string> | null): void {
+    if (this.corridorGlowMesh) {
+      this.group.remove(this.corridorGlowMesh);
+      this.corridorGlowMesh = null;
+    }
     if (this.corridorMesh) {
       this.group.remove(this.corridorMesh);
       this.corridorMesh.geometry.dispose();
@@ -343,6 +415,12 @@ export class JumpNetwork {
     const geometry = new LineSegmentsGeometry();
     geometry.setPositions(positions);
 
+    const glowMesh = new LineSegments2(geometry, this.corridorGlowMaterial);
+    glowMesh.computeLineDistances();
+    glowMesh.renderOrder = 1.5;
+    this.corridorGlowMesh = glowMesh;
+    this.group.add(glowMesh);
+
     const mesh = new LineSegments2(geometry, this.corridorMaterial);
     mesh.renderOrder = 2;
     this.corridorMesh = mesh;
@@ -350,6 +428,10 @@ export class JumpNetwork {
   }
 
   public highlightRoute(route: RouteResult | null): void {
+    if (this.activeRouteGlowMesh) {
+      this.group.remove(this.activeRouteGlowMesh);
+      this.activeRouteGlowMesh = null;
+    }
     if (this.activeRouteMesh) {
       this.group.remove(this.activeRouteMesh);
       this.activeRouteMesh.geometry.dispose();
@@ -369,6 +451,12 @@ export class JumpNetwork {
 
     const geometry = new LineGeometry();
     geometry.setPositions(positions);
+
+    const glowMesh = new Line2(geometry, this.activeRouteGlowMaterial);
+    glowMesh.computeLineDistances();
+    glowMesh.renderOrder = 2.5;
+    this.activeRouteGlowMesh = glowMesh;
+    this.group.add(glowMesh);
 
     const mesh = new Line2(geometry, this.activeRouteMaterial);
     mesh.renderOrder = 3;

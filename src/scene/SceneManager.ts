@@ -200,6 +200,7 @@ export class SceneManager {
 
     this.controls.update();
     this.starField?.updateBillboard(this.camera);
+    this.jumpNetwork?.update(performance.now() / 1000);
     this.renderer.render(this.scene, this.camera);
   };
 
