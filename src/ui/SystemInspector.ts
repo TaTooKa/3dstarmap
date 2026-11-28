@@ -75,7 +75,7 @@ export class SystemInspector {
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
-    closeBtn.className = 'icon-btn';
+    closeBtn.className = 'icon-btn panel-close-btn';
     closeBtn.textContent = '×';
     closeBtn.title = 'Close inspector';
     closeBtn.addEventListener('click', () => {
