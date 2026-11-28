@@ -115,6 +115,9 @@ export class SystemInspector {
         `${star.x.toFixed(2)}, ${star.y.toFixed(2)}, ${star.z.toFixed(2)}`
       )
     );
+    if (star.sectorName) {
+      stats.appendChild(this.makeStat('Sector', star.sectorName));
+    }
     this.el.appendChild(stats);
 
     // Campaign lore / faction section

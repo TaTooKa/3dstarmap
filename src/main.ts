@@ -5,6 +5,7 @@ import { collectCorridorEdgeIds } from './logic/RouteFinder';
 import type {
   CampaignLore,
   JumpLinesDataset,
+  SectorsDataset,
   StarsDataset,
 } from './logic/types';
 import { JumpNetwork } from './scene/JumpNetwork';
@@ -30,15 +31,16 @@ async function init() {
     throw new Error('Missing #viewport or #ui-overlay element');
   }
 
-  const [starsData, jumpsData, loreData] = await Promise.all([
+  const [starsData, jumpsData, loreData, sectorsData] = await Promise.all([
     fetchJson<StarsDataset>('/data/stars.json'),
     fetchJson<JumpLinesDataset>('/data/jump-lines.json'),
     fetchJson<CampaignLore>('/data/campaign-lore.json').catch(
       () => ({}) as CampaignLore
     ),
+    fetchJson<SectorsDataset>('/data/sectors.json').catch(() => undefined),
   ]);
 
-  const graph = buildSectorGraph(starsData, jumpsData, loreData);
+  const graph = buildSectorGraph(starsData, jumpsData, loreData, sectorsData);
   const stars = Array.from(graph.starsById.values());
 
   const tooltip = new Tooltip(uiOverlay);
@@ -100,9 +102,12 @@ async function init() {
     onToggleDropLines: (visible) => {
       starField.setDropLinesVisible(visible);
     },
-    onToggleFactions: (enabled) => {
-      starField.setColorMode(enabled ? 'faction' : 'spectral');
-      jumpNetwork.setColorMode(enabled ? 'faction' : 'type');
+    onViewModeChange: (mode, activeFilter) => {
+      starField.setColorMode(mode, activeFilter);
+      jumpNetwork.setColorMode(
+        mode === 'spectral' ? 'type' : mode,
+        activeFilter
+      );
     },
   });
 }

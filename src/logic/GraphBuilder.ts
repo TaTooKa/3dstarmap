@@ -4,6 +4,8 @@ import type {
   FactionInfo,
   GraphEdge,
   JumpLinesDataset,
+  SectorInfo,
+  SectorsDataset,
   StarNode,
   StarSectorGraph,
   StarsDataset,
@@ -35,12 +37,31 @@ function roundDist(n: number, decimals = 4): number {
 export function buildSectorGraph(
   starsData: StarsDataset,
   jumpLinesData: JumpLinesDataset,
-  loreData: CampaignLore = {}
+  loreData: CampaignLore = {},
+  sectorsData?: SectorsDataset
 ): StarSectorGraph {
   const starsById = new Map<string, StarNode>();
   const adjacency = new Map<string, AdjacencyEntry[]>();
   const systemsLore = loreData.systems ?? {};
   const factionsConfig = loreData.factions ?? {};
+  const sectorsOverrides = loreData.sectors ?? {};
+
+  const sectors = new Map<string, SectorInfo>();
+  const starSectorMap = new Map<string, SectorInfo>();
+  for (const sec of sectorsData?.sectors ?? []) {
+    const ov = sectorsOverrides[sec.id];
+    const info: SectorInfo = {
+      id: sec.id,
+      name: ov?.name ?? sec.name,
+      color: ov?.color ?? sec.color,
+      hubId: sec.hubId,
+      starCount: 0,
+    };
+    sectors.set(sec.id, info);
+    for (const starId of sec.stars) {
+      starSectorMap.set(starId, info);
+    }
+  }
 
   const factions = new Map<string, FactionInfo>();
   const starFactionFromConfig = new Map<string, string>();
@@ -81,12 +102,20 @@ export function buildSectorGraph(
       factionColor = info.color;
     }
 
+    const sectorInfo = starSectorMap.get(star.id);
+    if (sectorInfo) {
+      sectorInfo.starCount += 1;
+    }
+
     const node: StarNode = {
       ...star,
       displayName: lore?.displayName?.trim() || star.name,
       lore,
       faction: factionName,
       factionColor,
+      sectorId: sectorInfo?.id,
+      sectorName: sectorInfo?.name,
+      sectorColor: sectorInfo?.color,
     };
     starsById.set(star.id, node);
     adjacency.set(star.id, []);
@@ -152,5 +181,5 @@ export function buildSectorGraph(
     adjacency.get(edge.to)!.push({ to: edge.from, edge });
   }
 
-  return { starsById, edges, adjacency, factions };
+  return { starsById, edges, adjacency, factions, sectors };
 }

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildSectorGraph, normalizeEdgeKey } from './GraphBuilder';
-import type { CampaignLore, JumpLinesDataset, StarsDataset } from './types';
+import type {
+  CampaignLore,
+  JumpLinesDataset,
+  SectorsDataset,
+  StarsDataset,
+} from './types';
 
 const sampleStars: StarsDataset = {
   meta: { radiusParsecs: 10, unit: 'parsecs', starCount: 4 },
@@ -107,5 +112,28 @@ describe('GraphBuilder', () => {
 
     expect(graph.factions.get('Terran Directorate')?.starCount).toBe(2);
     expect(graph.factions.get('Free Traders')?.starCount).toBe(1);
+  });
+
+  it('resolves regional sectors and applies lore sector overrides', () => {
+    const sectorsData: SectorsDataset = {
+      meta: { algorithm: 'test', sectorCount: 2, unit: 'parsecs' },
+      sectors: [
+        { id: 'sector-0', name: 'Sol Sector', color: '#38bdf8', stars: ['0', '1'] },
+        { id: 'sector-1', name: 'Beta Sector', color: '#fbbf24', stars: ['2', '3'] },
+      ],
+    };
+    const lore: CampaignLore = {
+      sectors: {
+        'sector-0': { name: 'Core Sector', color: '#2dd4bf' },
+      },
+    };
+
+    const graph = buildSectorGraph(sampleStars, sampleJumps, lore, sectorsData);
+
+    expect(graph.starsById.get('0')?.sectorName).toBe('Core Sector');
+    expect(graph.starsById.get('0')?.sectorColor).toBe('#2dd4bf');
+    expect(graph.starsById.get('2')?.sectorName).toBe('Beta Sector');
+    expect(graph.sectors.get('sector-0')?.starCount).toBe(2);
+    expect(graph.sectors.get('sector-1')?.starCount).toBe(2);
   });
 });

@@ -7,6 +7,8 @@ import type {
 } from '../logic/types';
 import { formatDistance, toParsecs, type DistanceUnit } from './units';
 
+export type ViewColorMode = 'spectral' | 'sector' | 'faction';
+
 export interface RoutePlannerCallbacks {
   onRoutesChanged: (response: RouteSearchResponse) => void;
   onRouteHover: (route: RouteResult | null) => void;
@@ -14,7 +16,10 @@ export interface RoutePlannerCallbacks {
   onUnitChange: (unit: DistanceUnit) => void;
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
-  onToggleFactions: (enabled: boolean) => void;
+  onViewModeChange: (
+    mode: ViewColorMode,
+    activeFilter: Set<string> | null
+  ) => void;
 }
 
 /**
@@ -37,8 +42,12 @@ export class RoutePlannerUI {
   private readonly summaryEl: HTMLDivElement;
   private readonly routeListEl: HTMLDivElement;
   private readonly factionLegendEl: HTMLDivElement;
+  private readonly sectorLegendEl: HTMLDivElement;
 
   private unit: DistanceUnit = 'ly';
+  private viewMode: ViewColorMode = 'spectral';
+  private readonly selectedSectors = new Set<string>();
+  private readonly selectedFactions = new Set<string>();
   private selectedRouteIndex: number | null = null;
   private currentRoutes: RouteResult[] = [];
 
@@ -78,17 +87,34 @@ export class RoutePlannerUI {
     const dropsBtn = this.makeToggleChip('Drops', true, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
-    const factionsBtn = this.makeToggleChip('Factions', false, (v) => {
-      this.factionLegendEl.classList.toggle('hidden', !v);
-      this.callbacks.onToggleFactions(v);
-    });
 
-    toggles.append(this.unitBtn, gridBtn, dropsBtn, factionsBtn);
+    toggles.append(this.unitBtn, gridBtn, dropsBtn);
     header.append(title, toggles);
     this.el.appendChild(header);
 
-    this.factionLegendEl = this.buildFactionLegend();
-    this.el.appendChild(this.factionLegendEl);
+    this.factionLegendEl = this.buildLegend(
+      Array.from(this.graph.factions.values()).map((f) => ({
+        key: f.name,
+        name: f.name,
+        color: f.color,
+        count: f.starCount,
+      })),
+      this.selectedFactions,
+      'No factions defined in campaign-lore.json.'
+    );
+    this.sectorLegendEl = this.buildLegend(
+      Array.from(this.graph.sectors.values()).map((s) => ({
+        key: s.id,
+        name: s.name,
+        color: s.color,
+        count: s.starCount,
+      })),
+      this.selectedSectors,
+      'No regional sectors loaded.'
+    );
+
+    const modeBar = this.buildModeSelector();
+    this.el.append(modeBar, this.sectorLegendEl, this.factionLegendEl);
 
     // Sorted star options: Sol + lore systems first, then alphabetical
     const sortedStars = Array.from(graph.starsById.values()).sort((a, b) => {
@@ -381,35 +407,121 @@ export class RoutePlannerUI {
     return label;
   }
 
-  private buildFactionLegend(): HTMLDivElement {
+  private buildModeSelector(): HTMLDivElement {
+    const bar = document.createElement('div');
+    bar.className = 'mode-segmented';
+
+    const modes: Array<{ id: ViewColorMode; label: string }> = [
+      { id: 'spectral', label: 'Spectral' },
+      { id: 'sector', label: 'Sectors' },
+      { id: 'faction', label: 'Factions' },
+    ];
+
+    const buttons: HTMLButtonElement[] = [];
+    for (const m of modes) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mode-btn ${m.id === 'spectral' ? 'active' : ''}`;
+      btn.textContent = m.label;
+      btn.addEventListener('click', () => {
+        for (const b of buttons) b.classList.remove('active');
+        btn.classList.add('active');
+        this.viewMode = m.id;
+        this.sectorLegendEl.classList.toggle('hidden', m.id !== 'sector');
+        this.factionLegendEl.classList.toggle('hidden', m.id !== 'faction');
+        this.emitViewMode();
+      });
+      buttons.push(btn);
+      bar.appendChild(btn);
+    }
+
+    return bar;
+  }
+
+  private emitViewMode(): void {
+    const activeSet =
+      this.viewMode === 'sector'
+        ? this.selectedSectors
+        : this.viewMode === 'faction'
+          ? this.selectedFactions
+          : null;
+    this.callbacks.onViewModeChange(
+      this.viewMode,
+      activeSet && activeSet.size > 0 ? new Set(activeSet) : null
+    );
+  }
+
+  private buildLegend(
+    entries: Array<{ key: string; name: string; color: string; count: number }>,
+    selectedSet: Set<string>,
+    emptyMessage: string
+  ): HTMLDivElement {
     const legend = document.createElement('div');
     legend.className = 'faction-legend hidden';
 
-    if (this.graph.factions.size === 0) {
+    if (entries.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'legend-empty';
-      empty.textContent = 'No factions defined in campaign-lore.json.';
+      empty.textContent = emptyMessage;
       legend.appendChild(empty);
       return legend;
     }
 
-    for (const faction of this.graph.factions.values()) {
-      const item = document.createElement('div');
+    const itemButtons: Array<{ key: string; btn: HTMLButtonElement }> = [];
+
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'legend-item legend-all selected';
+    allBtn.textContent = 'All';
+
+    const syncStyles = () => {
+      const hasSelection = selectedSet.size > 0;
+      allBtn.classList.toggle('selected', !hasSelection);
+      allBtn.classList.toggle('dimmed', hasSelection);
+      for (const { key, btn } of itemButtons) {
+        const isSel = selectedSet.has(key);
+        btn.classList.toggle('selected', isSel);
+        btn.classList.toggle('dimmed', hasSelection && !isSel);
+      }
+    };
+
+    allBtn.addEventListener('click', () => {
+      selectedSet.clear();
+      syncStyles();
+      this.emitViewMode();
+    });
+    legend.appendChild(allBtn);
+
+    for (const entry of entries) {
+      const item = document.createElement('button');
+      item.type = 'button';
       item.className = 'legend-item';
 
       const swatch = document.createElement('span');
       swatch.className = 'legend-swatch';
-      swatch.style.backgroundColor = faction.color;
+      swatch.style.backgroundColor = entry.color;
 
       const name = document.createElement('span');
       name.className = 'legend-name';
-      name.textContent = faction.name;
+      name.textContent = entry.name;
 
       const count = document.createElement('span');
       count.className = 'legend-count';
-      count.textContent = String(faction.starCount);
+      count.textContent = String(entry.count);
 
       item.append(swatch, name, count);
+
+      item.addEventListener('click', () => {
+        if (selectedSet.has(entry.key)) {
+          selectedSet.delete(entry.key);
+        } else {
+          selectedSet.add(entry.key);
+        }
+        syncStyles();
+        this.emitViewMode();
+      });
+
+      itemButtons.push({ key: entry.key, btn: item });
       legend.appendChild(item);
     }
 

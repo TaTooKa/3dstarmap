@@ -202,20 +202,30 @@ export class StarField {
     this.dropLines.visible = visible;
   }
 
-  public setColorMode(mode: 'spectral' | 'faction'): void {
+  public setColorMode(
+    mode: 'spectral' | 'sector' | 'faction',
+    activeFilter?: Set<string> | null
+  ): void {
     const color = new THREE.Color();
     const glowColorAttr = this.glowPoints.geometry.getAttribute(
       'color'
     ) as THREE.BufferAttribute;
+    const hasFilter = Boolean(activeFilter && activeFilter.size > 0);
 
     for (let i = 0; i < this.stars.length; i++) {
       const star = this.stars[i];
       if (mode === 'faction') {
-        if (star.factionColor) {
-          color.set(star.factionColor);
-        } else {
-          color.setHex(0x475569);
-        }
+        const match =
+          star.faction &&
+          star.factionColor &&
+          (!hasFilter || activeFilter!.has(star.faction));
+        color.set(match ? star.factionColor! : 0x334155);
+      } else if (mode === 'sector') {
+        const match =
+          star.sectorId &&
+          star.sectorColor &&
+          (!hasFilter || activeFilter!.has(star.sectorId));
+        color.set(match ? star.sectorColor! : 0x334155);
       } else {
         color.setHex(getSpectralColor(star.spect));
       }

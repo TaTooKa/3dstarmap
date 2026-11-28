@@ -90,11 +90,39 @@ body,
   gap: 4px;
 }
 
+.mode-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.mode-btn {
+  padding: 4px 6px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: rgba(56, 189, 248, 0.2);
+  color: #bae6fd;
+}
+
 .faction-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px;
+  max-height: 120px;
+  overflow-y: auto;
   border-radius: 7px;
   background: rgba(15, 23, 42, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -106,9 +134,30 @@ body,
   gap: 5px;
   padding: 2px 7px;
   border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
   background: rgba(30, 41, 59, 0.7);
   font-size: 11px;
   color: #e2e8f0;
+  cursor: pointer;
+  transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.legend-item:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+.legend-item.selected {
+  border-color: rgba(56, 189, 248, 0.75);
+  background: rgba(56, 189, 248, 0.2);
+  color: #f8fafc;
+}
+
+.legend-item.dimmed {
+  opacity: 0.45;
+}
+
+.legend-all {
+  font-weight: 600;
 }
 
 .legend-swatch {

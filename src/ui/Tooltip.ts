@@ -63,11 +63,13 @@ export class Tooltip {
 
     this.el.append(title, meta);
 
-    if (star.lore?.faction) {
-      const faction = document.createElement('div');
-      faction.className = 'tooltip-faction';
-      faction.textContent = star.lore.faction;
-      this.el.appendChild(faction);
+    if (star.sectorName || star.faction) {
+      const sub = document.createElement('div');
+      sub.className = 'tooltip-faction';
+      sub.textContent = [star.sectorName, star.faction]
+        .filter(Boolean)
+        .join(' • ');
+      this.el.appendChild(sub);
     }
   }
 }
