@@ -85,7 +85,7 @@
       {
         "from": "0",
         "to": "32263",
-        "type": "wormhole",
+        "type": "standard",
         "label": "Sirius Reliquary Gate",
         "hazard": "Requires Precursor Key"
       }
@@ -94,13 +94,13 @@
       {
         "from": "0",
         "to": "70666",
-        "type": "patrolled",
+        "type": "standard",
         "label": "The Golden Corridor"
       },
       {
         "from": "70666",
         "to": "71453",
-        "type": "patrolled",
+        "type": "standard",
         "label": "Centauri Local Lane"
       }
     ]
