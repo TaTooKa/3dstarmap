@@ -5,12 +5,16 @@ import {
 import type {
   RouteResult,
   RouteSearchResponse,
+  SecurityLevel,
   StarNode,
   StarSectorGraph,
 } from '../logic/types';
+import { SECURITY_COLORS } from '../logic/types';
 import { formatDistance, toParsecs, type DistanceUnit } from './units';
 
-export type ViewColorMode = 'spectral' | 'sector' | 'faction';
+export type ViewColorMode = 'spectral' | 'sector' | 'faction' | 'security';
+
+const SECURITY_LEVELS: SecurityLevel[] = ['HiSec', 'LoSec', '0Sec'];
 
 export interface RoutePlannerCallbacks {
   onRoutesChanged: (response: RouteSearchResponse) => void;
@@ -41,12 +45,16 @@ export class RoutePlannerUI {
   private readonly rangeUnitLabel: HTMLSpanElement;
   private readonly extraHopsSelect: HTMLSelectElement;
   private readonly maxSearchStepsInput: HTMLInputElement;
-  private readonly avoidHazardsCheck: HTMLInputElement;
+  private readonly securityFilterButtons = new Map<
+    SecurityLevel,
+    HTMLButtonElement
+  >();
   private readonly unitBtn: HTMLButtonElement;
   private readonly summaryEl: HTMLDivElement;
   private readonly routeListEl: HTMLDivElement;
   private readonly factionLegendEl: HTMLDivElement;
   private readonly sectorLegendEl: HTMLDivElement;
+  private readonly securityLegendEl: HTMLDivElement;
   private readonly calculatingEl: HTMLDivElement;
   private readonly modeButtons = new Map<ViewColorMode, HTMLButtonElement>();
   private readonly legendControls = new Map<
@@ -61,6 +69,7 @@ export class RoutePlannerUI {
   private viewMode: ViewColorMode = 'spectral';
   private readonly selectedSectors = new Set<string>();
   private readonly selectedFactions = new Set<string>();
+  private readonly selectedSecurityLevels = new Set<string>();
   private searchGeneration = 0;
   private selectedRouteIndex: number | null = null;
   private currentRoutes: RouteResult[] = [];
@@ -133,9 +142,30 @@ export class RoutePlannerUI {
       this.selectedSectors,
       'No regional sectors loaded.'
     );
+    const securityCounts = new Map(
+      SECURITY_LEVELS.map((security) => [security, 0])
+    );
+    for (const star of this.graph.starsById.values()) {
+      securityCounts.set(star.security, securityCounts.get(star.security)! + 1);
+    }
+    this.securityLegendEl = this.buildLegend(
+      SECURITY_LEVELS.map((security) => ({
+        key: security,
+        name: security,
+        color: SECURITY_COLORS[security],
+        count: securityCounts.get(security)!,
+      })),
+      this.selectedSecurityLevels,
+      'No systems found.'
+    );
 
     const modeBar = this.buildModeSelector();
-    this.el.append(modeBar, this.sectorLegendEl, this.factionLegendEl);
+    this.el.append(
+      modeBar,
+      this.sectorLegendEl,
+      this.factionLegendEl,
+      this.securityLegendEl
+    );
 
     // Sorted star options: Sol + lore systems first, then alphabetical
     const sortedStars = Array.from(graph.starsById.values()).sort((a, b) => {
@@ -226,15 +256,25 @@ export class RoutePlannerUI {
       this.makeField('Max Search Steps', this.maxSearchStepsInput)
     );
 
-    const hazardLabel = document.createElement('label');
-    hazardLabel.className = 'checkbox-row';
-    this.avoidHazardsCheck = document.createElement('input');
-    this.avoidHazardsCheck.type = 'checkbox';
-    hazardLabel.append(
-      this.avoidHazardsCheck,
-      document.createTextNode('Avoid hazardous lanes')
-    );
-    filters.appendChild(hazardLabel);
+    const securityFilters = document.createElement('div');
+    securityFilters.className = 'security-filter-buttons';
+    for (const security of SECURITY_LEVELS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'security-filter-toggle';
+      button.textContent = `Avoid ${security}`;
+      button.title = `Exclude ${security} systems from routes`;
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => {
+        const excluded = !button.classList.contains('active');
+        button.classList.toggle('active', excluded);
+        button.setAttribute('aria-pressed', String(excluded));
+        this.recompute();
+      });
+      securityFilters.appendChild(button);
+      this.securityFilterButtons.set(security, button);
+    }
+    filters.appendChild(securityFilters);
 
     this.el.appendChild(filters);
 
@@ -254,7 +294,6 @@ export class RoutePlannerUI {
       this.endSelect,
       this.waypointSelect,
       this.extraHopsSelect,
-      this.avoidHazardsCheck,
     ]) {
       control.addEventListener('change', () => this.recompute());
     }
@@ -342,7 +381,11 @@ export class RoutePlannerUI {
       maxRoutes: 50,
       maxSearchSteps: this.getMaxSearchSteps(),
       maxHopDistance,
-      avoidHazards: this.avoidHazardsCheck.checked,
+      excludedSecurityLevels: new Set(
+        Array.from(this.securityFilterButtons)
+          .filter(([, button]) => button.classList.contains('active'))
+          .map(([security]) => security)
+      ),
       requiredWaypointId: this.waypointSelect.value || undefined,
     };
 
@@ -488,6 +531,7 @@ export class RoutePlannerUI {
       { id: 'spectral', label: 'Spectral' },
       { id: 'sector', label: 'Sectors' },
       { id: 'faction', label: 'Factions' },
+      { id: 'security', label: 'Security' },
     ];
 
     for (const m of modes) {
@@ -510,6 +554,7 @@ export class RoutePlannerUI {
     }
     this.sectorLegendEl.classList.toggle('hidden', mode !== 'sector');
     this.factionLegendEl.classList.toggle('hidden', mode !== 'faction');
+    this.securityLegendEl.classList.toggle('hidden', mode !== 'security');
     if (emit) this.emitViewMode();
   }
 
@@ -519,7 +564,9 @@ export class RoutePlannerUI {
         ? this.selectedSectors
         : this.viewMode === 'faction'
           ? this.selectedFactions
-          : null;
+          : this.viewMode === 'security'
+            ? this.selectedSecurityLevels
+            : null;
     this.callbacks.onViewModeChange(
       this.viewMode,
       activeSet && activeSet.size > 0 ? new Set(activeSet) : null

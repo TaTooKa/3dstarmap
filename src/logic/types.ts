@@ -46,10 +46,19 @@ export interface JumpLinesDataset {
 export interface SystemLore {
   displayName?: string;
   faction?: string;
+  security?: SecurityLevel;
   techLevel?: string;
   planets?: string[];
   notes?: string;
 }
+
+export type SecurityLevel = 'HiSec' | 'LoSec' | '0Sec';
+
+export const SECURITY_COLORS: Record<SecurityLevel, string> = {
+  HiSec: '#22c55e',
+  LoSec: '#eab308',
+  '0Sec': '#ef4444',
+};
 
 export interface FactionConfig {
   color: string;
@@ -127,6 +136,7 @@ export interface StarNode extends StarRecord {
   lore?: SystemLore;
   faction?: string;
   factionColor?: string;
+  security: SecurityLevel;
   sectorId?: string;
   sectorName?: string;
   sectorColor?: string;
@@ -161,7 +171,7 @@ export interface RouteFilterOptions {
   maxSearchSteps?: number;
   maxHopDistance?: number;
   wormholesIgnoreRange?: boolean;
-  avoidHazards?: boolean;
+  excludedSecurityLevels?: Set<SecurityLevel>;
   requiredWaypointId?: string;
 }
 

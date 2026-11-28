@@ -31,6 +31,7 @@
       "displayName": "Sol (Earth)",
       "faction": "Terran Directorate",
       "techLevel": "TL-5",
+      "security": "HiSec",
       "planets": ["Mercury", "Venus", "Earth", "Mars", "Belt Stations"],
       "notes": "Cradle of humanity and seat of the Directorate Senate."
     },

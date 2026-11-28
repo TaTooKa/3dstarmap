@@ -114,6 +114,25 @@ describe('GraphBuilder', () => {
     expect(graph.factions.get('Free Traders')?.starCount).toBe(1);
   });
 
+  it('defaults security by faction membership and honors system overrides', () => {
+    const lore: CampaignLore = {
+      factions: {
+        Directorate: { color: '#38bdf8', stars: ['0', '1'] },
+      },
+      systems: {
+        '0': { security: 'HiSec' },
+        '2': { security: 'LoSec' },
+      },
+    };
+
+    const graph = buildSectorGraph(sampleStars, sampleJumps, lore);
+
+    expect(graph.starsById.get('0')?.security).toBe('HiSec');
+    expect(graph.starsById.get('1')?.security).toBe('LoSec');
+    expect(graph.starsById.get('2')?.security).toBe('LoSec');
+    expect(graph.starsById.get('3')?.security).toBe('0Sec');
+  });
+
   it('resolves regional sectors and applies lore sector overrides', () => {
     const sectorsData: SectorsDataset = {
       meta: { algorithm: 'test', sectorCount: 2, unit: 'parsecs' },

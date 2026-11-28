@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { StarNode } from '../logic/types';
+import { SECURITY_COLORS, type StarNode } from '../logic/types';
 
 const SPECTRAL_COLORS: Record<string, number> = {
   O: 0x9bb0ff,
@@ -204,7 +204,7 @@ export class StarField {
   }
 
   public setColorMode(
-    mode: 'spectral' | 'sector' | 'faction',
+    mode: 'spectral' | 'sector' | 'faction' | 'security',
     activeFilter?: Set<string> | null
   ): void {
     const color = new THREE.Color();
@@ -227,6 +227,9 @@ export class StarField {
           star.sectorColor &&
           (!hasFilter || activeFilter!.has(star.sectorId));
         color.set(match ? star.sectorColor! : 0x334155);
+      } else if (mode === 'security') {
+        const match = !hasFilter || activeFilter!.has(star.security);
+        color.set(match ? SECURITY_COLORS[star.security] : 0x334155);
       } else {
         color.setHex(getSpectralColor(star.spect));
       }

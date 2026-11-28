@@ -58,16 +58,49 @@ describe('RouteFinder', () => {
     expect(res.routes).toEqual([]);
   });
 
-  it('filters out hazardous edges when avoidHazards is enabled', () => {
+  it('allows hazardous edges in routes', () => {
     const graph = makeTestGraph({
       jumpOverrides: {
         modify: [{ from: 'A', to: 'B', type: 'hazard', hazard: 'Solar storm' }],
       },
     });
 
-    const res = findAllRoutes(graph, 'A', 'C', { avoidHazards: true });
-    expect(res.minHops).toBe(2);
-    expect(res.routes.map((r) => r.starIds)).toEqual([['A', 'D', 'C']]);
+    const res = findAllRoutes(graph, 'A', 'C');
+    const hazardousRoute = res.routes.find((route) =>
+      route.starIds.includes('B')
+    );
+    expect(hazardousRoute?.hasHazard).toBe(true);
+    expect(hazardousRoute?.starIds).toEqual(['A', 'B', 'C']);
+  });
+
+  it('excludes systems with selected security levels', () => {
+    const graph = makeTestGraph({
+      systems: {
+        A: { security: 'HiSec' },
+        B: { security: 'LoSec' },
+        C: { security: 'HiSec' },
+        D: { security: '0Sec' },
+      },
+    });
+
+    const withoutLowSecurity = findAllRoutes(graph, 'A', 'C', {
+      excludedSecurityLevels: new Set(['LoSec']),
+    });
+    expect(withoutLowSecurity.routes.map((route) => route.starIds)).toEqual([
+      ['A', 'D', 'C'],
+    ]);
+
+    const withoutNullSecurity = findAllRoutes(graph, 'A', 'C', {
+      excludedSecurityLevels: new Set(['0Sec']),
+    });
+    expect(withoutNullSecurity.routes.map((route) => route.starIds)).toEqual([
+      ['A', 'B', 'C'],
+    ]);
+
+    const withoutHighSecurity = findAllRoutes(graph, 'A', 'C', {
+      excludedSecurityLevels: new Set(['HiSec']),
+    });
+    expect(withoutHighSecurity.minHops).toBeNull();
   });
 
   it('respects maxHopDistance while allowing wormholes by default', () => {

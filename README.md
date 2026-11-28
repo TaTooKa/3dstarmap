@@ -18,6 +18,15 @@ node build-jumps.js
 ```
 This outputs `public/data/stars.json` and `public/data/jump-lines.json`. You only need to re-run `build-stars.js` if you change the sector radius, and `build-jumps.js` if you want to regenerate base jump lines.
 
+### System Security
+Systems default to `LoSec` if they belong to a faction, otherwise `0Sec`. Override a system in the `systems` object in `public/data/campaign-lore.json` by star ID:
+```json
+"systems": {
+  "0": { "security": "HiSec" }
+}
+```
+Supported ratings are `HiSec`, `LoSec`, and `0Sec`. Route filters can exclude any combination of these ratings.
+
 ### 3. Run the Local Dev Server
 From the project root:
 ```bash

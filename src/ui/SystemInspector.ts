@@ -110,6 +110,7 @@ export class SystemInspector {
     stats.className = 'stat-grid';
     stats.append(
       this.makeStat('Spectral', star.spect),
+      this.makeStat('Security', star.security),
       this.makeStat('Dist (Sol)', formatDistance(distSol, this.unit)),
       this.makeStat('App. Mag', star.mag !== null ? String(star.mag) : '—'),
       this.makeStat(

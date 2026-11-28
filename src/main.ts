@@ -107,8 +107,8 @@ async function init() {
     onViewModeChange: (mode, activeFilter) => {
       starField.setColorMode(mode, activeFilter);
       jumpNetwork.setColorMode(
-        mode === 'spectral' ? 'type' : mode,
-        activeFilter
+        mode === 'sector' || mode === 'faction' ? mode : 'type',
+        mode === 'sector' || mode === 'faction' ? activeFilter : null
       );
     },
   });

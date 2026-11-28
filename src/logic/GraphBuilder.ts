@@ -113,6 +113,7 @@ export function buildSectorGraph(
       lore,
       faction: factionName,
       factionColor,
+      security: lore?.security ?? (factionName ? 'LoSec' : '0Sec'),
       sectorId: sectorInfo?.id,
       sectorName: sectorInfo?.name,
       sectorColor: sectorInfo?.color,

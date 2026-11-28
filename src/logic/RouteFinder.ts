@@ -9,9 +9,6 @@ import type {
 export const DEFAULT_MAX_SEARCH_STEPS = 100_000_000;
 
 function isEdgeAllowed(edge: GraphEdge, options: RouteFilterOptions): boolean {
-  if (options.avoidHazards && (edge.type === 'hazard' || Boolean(edge.hazard))) {
-    return false;
-  }
   if (options.maxHopDistance !== undefined) {
     const ignoreForWormhole = options.wormholesIgnoreRange ?? true;
     if (!(ignoreForWormhole && edge.type === 'wormhole')) {
@@ -21,6 +18,17 @@ function isEdgeAllowed(edge: GraphEdge, options: RouteFilterOptions): boolean {
     }
   }
   return true;
+}
+
+function isStarAllowed(
+  graph: StarSectorGraph,
+  starId: string,
+  options: RouteFilterOptions
+): boolean {
+  const excluded = options.excludedSecurityLevels;
+  if (!excluded || excluded.size === 0) return true;
+  const star = graph.starsById.get(starId);
+  return Boolean(star && !excluded.has(star.security));
 }
 
 function bfsMinHops(
@@ -40,7 +48,13 @@ function bfsMinHops(
     const neighbors = graph.adjacency.get(current.id) ?? [];
 
     for (const { to, edge } of neighbors) {
-      if (visited.has(to) || !isEdgeAllowed(edge, options)) continue;
+      if (
+        visited.has(to) ||
+        !isEdgeAllowed(edge, options) ||
+        !isStarAllowed(graph, to, options)
+      ) {
+        continue;
+      }
       if (to === endId) return current.hops + 1;
       visited.add(to);
       queue.push({ id: to, hops: current.hops + 1 });
@@ -66,6 +80,13 @@ export function findAllRoutes(
 
   const waypoint = options.requiredWaypointId;
   if (waypoint && !graph.starsById.has(waypoint)) {
+    return { routes: [], minHops: null, truncated: false };
+  }
+  if (
+    !isStarAllowed(graph, startId, options) ||
+    !isStarAllowed(graph, endId, options) ||
+    (waypoint && !isStarAllowed(graph, waypoint, options))
+  ) {
     return { routes: [], minHops: null, truncated: false };
   }
 
@@ -147,7 +168,13 @@ export function findAllRoutes(
       }
       searchSteps++;
 
-      if (visited.has(to) || !isEdgeAllowed(edge, options)) continue;
+      if (
+        visited.has(to) ||
+        !isEdgeAllowed(edge, options) ||
+        !isStarAllowed(graph, to, options)
+      ) {
+        continue;
+      }
 
       visited.add(to);
       pathStars.push(to);
