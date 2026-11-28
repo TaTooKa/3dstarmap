@@ -40,6 +40,7 @@ interface ConstellationLayerState {
   group: THREE.Group;
   edges: ConstellationEdge[];
   mesh: LineSegments2 | null;
+  neutralMesh: THREE.LineSegments | null;
   material: LineMaterial;
 }
 
@@ -210,6 +211,7 @@ export class JumpNetwork {
       }
     }
 
+    let neutralMesh: THREE.LineSegments | null = null;
     if (allPositions.length > 0) {
       const neutralGeo = new THREE.BufferGeometry();
       neutralGeo.setAttribute(
@@ -222,7 +224,7 @@ export class JumpNetwork {
         opacity: 0.1,
         depthWrite: false,
       });
-      const neutralMesh = new THREE.LineSegments(neutralGeo, neutralMat);
+      neutralMesh = new THREE.LineSegments(neutralGeo, neutralMat);
       neutralMesh.renderOrder = 1;
       this.neutralOverlayLayers.push({ material: neutralMat, baseOpacity: 0.1 });
       targetGroup.add(neutralMesh);
@@ -241,6 +243,7 @@ export class JumpNetwork {
       group: targetGroup,
       edges: constellationEdges,
       mesh: null,
+      neutralMesh,
       material,
     };
     this.rebuildConstellationMesh(state, null);
@@ -258,6 +261,9 @@ export class JumpNetwork {
     }
 
     const hasFilter = Boolean(activeFilter && activeFilter.size > 0);
+    if (state.neutralMesh) {
+      state.neutralMesh.visible = !hasFilter;
+    }
     const positions: number[] = [];
     const colors: number[] = [];
     const color = new THREE.Color();
