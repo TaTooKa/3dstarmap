@@ -158,6 +158,7 @@ export class StarField {
       depthWrite: false,
     });
     this.dropLines = new THREE.LineSegments(dropGeo, dropMat);
+    this.dropLines.visible = false;
 
     const ringGeo = new THREE.RingGeometry(0.18, 0.24, 32);
     const ringMat = new THREE.MeshBasicMaterial({

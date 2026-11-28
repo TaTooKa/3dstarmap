@@ -97,7 +97,7 @@ export class RoutePlannerUI {
     const gridBtn = this.makeToggleChip('Grid', true, (v) =>
       this.callbacks.onToggleGrid(v)
     );
-    const dropsBtn = this.makeToggleChip('Drops', true, (v) =>
+    const dropsBtn = this.makeToggleChip('Drops', false, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
 
