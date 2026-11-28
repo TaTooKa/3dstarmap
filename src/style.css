@@ -348,6 +348,51 @@ body,
   border-top: 1px solid rgba(148, 163, 184, 0.14);
 }
 
+.planner-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.planner-section-heading .section-label {
+  min-width: 0;
+}
+
+.planner-section-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.section-collapse-btn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #bae6fd;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.section-collapse-btn:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.section-collapse-btn:focus-visible {
+  outline: 2px solid rgba(56, 189, 248, 0.8);
+  outline-offset: 2px;
+}
+
 .field {
   display: flex;
   flex-direction: column;

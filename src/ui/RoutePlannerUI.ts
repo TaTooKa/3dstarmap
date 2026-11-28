@@ -325,10 +325,20 @@ export class RoutePlannerUI {
     // Endpoint controls
     const endpoints = document.createElement('div');
     endpoints.className = 'planner-section';
-    endpoints.append(
-      this.makeField('Start System', this.startSelect),
-      this.makeField('Destination', this.endSelect)
-    );
+    const endpointsContent = document.createElement('div');
+    endpointsContent.id = 'route-endpoints-content';
+    endpointsContent.className = 'planner-section-content';
+
+    this.startSelect.setAttribute('aria-label', 'Start System');
+    this.endSelect.setAttribute('aria-label', 'Destination');
+    const startField = document.createElement('div');
+    startField.className = 'field';
+    startField.appendChild(this.startSelect);
+    const destinationField = document.createElement('div');
+    destinationField.className = 'field';
+    destinationField.appendChild(this.endSelect);
+
+    endpointsContent.append(startField, destinationField);
 
     const endpointBtns = document.createElement('div');
     endpointBtns.className = 'endpoint-actions';
@@ -351,14 +361,21 @@ export class RoutePlannerUI {
     clearBtn.addEventListener('click', () => this.clearRoute());
 
     endpointBtns.append(swapBtn, clearBtn);
-    endpoints.appendChild(endpointBtns);
+    endpointsContent.appendChild(endpointBtns);
+    endpoints.append(
+      this.makeSectionHeading('Start & Destination', endpointsContent),
+      endpointsContent
+    );
     this.el.appendChild(endpoints);
 
     // Filters
     const filters = document.createElement('div');
-    filters.className = 'planner-section filters-grid';
+    filters.className = 'planner-section';
+    const filtersContent = document.createElement('div');
+    filtersContent.id = 'route-constraints-content';
+    filtersContent.className = 'planner-section-content';
 
-    filters.appendChild(this.makeField('Waypoint', this.waypointSelect));
+    filtersContent.appendChild(this.makeField('Waypoint', this.waypointSelect));
 
     const rangeWrap = document.createElement('div');
     rangeWrap.className = 'range-input-wrap';
@@ -372,7 +389,7 @@ export class RoutePlannerUI {
     this.rangeUnitLabel.className = 'input-suffix';
     this.rangeUnitLabel.textContent = this.unit;
     rangeWrap.append(this.maxRangeInput, this.rangeUnitLabel);
-    filters.appendChild(this.makeField('Max Hop Range', rangeWrap));
+    filtersContent.appendChild(this.makeField('Max Hop Range', rangeWrap));
 
     this.extraHopsSelect = document.createElement('select');
     this.extraHopsSelect.className = 'input-control';
@@ -383,7 +400,9 @@ export class RoutePlannerUI {
       if (val === 0) opt.selected = true;
       this.extraHopsSelect.appendChild(opt);
     }
-    filters.appendChild(this.makeField('Detour Allowance', this.extraHopsSelect));
+    filtersContent.appendChild(
+      this.makeField('Detour Allowance', this.extraHopsSelect)
+    );
 
     this.maxSearchStepsInput = document.createElement('input');
     this.maxSearchStepsInput.type = 'number';
@@ -393,14 +412,14 @@ export class RoutePlannerUI {
     this.maxSearchStepsInput.className = 'input-control';
     this.maxSearchStepsInput.title =
       'Higher limits can find more routes but may take longer.';
-    filters.appendChild(
+    filtersContent.appendChild(
       this.makeField('Max Search Steps', this.maxSearchStepsInput)
     );
 
     const securityFilterLabel = document.createElement('div');
     securityFilterLabel.className = 'field-label';
     securityFilterLabel.textContent = 'AVOID SYSTEMS BY SECURITY LEVELS';
-    filters.appendChild(securityFilterLabel);
+    filtersContent.appendChild(securityFilterLabel);
 
     const securityFilters = document.createElement('div');
     securityFilters.className = 'security-filter-buttons';
@@ -420,8 +439,12 @@ export class RoutePlannerUI {
       securityFilters.appendChild(button);
       this.securityFilterButtons.set(security, button);
     }
-    filters.appendChild(securityFilters);
+    filtersContent.appendChild(securityFilters);
 
+    filters.append(
+      this.makeSectionHeading('Route Constraints', filtersContent, false),
+      filtersContent
+    );
     this.el.appendChild(filters);
 
     // Summary & Route List
@@ -683,6 +706,41 @@ export class RoutePlannerUI {
     span.textContent = labelText;
     label.append(span, control);
     return label;
+  }
+
+  private makeSectionHeading(
+    title: string,
+    content: HTMLElement,
+    initiallyExpanded = true
+  ): HTMLDivElement {
+    const heading = document.createElement('div');
+    heading.className = 'planner-section-heading';
+
+    const label = document.createElement('div');
+    label.className = 'section-label';
+    label.textContent = title;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'section-collapse-btn';
+    button.setAttribute('aria-controls', content.id);
+
+    const updateButton = (expanded: boolean) => {
+      content.classList.toggle('hidden', !expanded);
+      button.textContent = expanded ? '−' : '+';
+      button.setAttribute('aria-expanded', String(expanded));
+      const action = expanded ? 'Collapse' : 'Expand';
+      button.setAttribute('aria-label', `${action} ${title} section`);
+      button.title = `${action} ${title}`;
+    };
+
+    button.addEventListener('click', () => {
+      updateButton(button.getAttribute('aria-expanded') !== 'true');
+    });
+    updateButton(initiallyExpanded);
+
+    heading.append(label, button);
+    return heading;
   }
 
   private buildModeSelector(): HTMLDivElement {
