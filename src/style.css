@@ -56,6 +56,7 @@ body,
   top: 14px;
   width: 320px;
   max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -66,11 +67,14 @@ body,
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .visualization-panel {
   left: 14px;
   max-height: calc(50vh - 21px);
+  max-height: calc(50dvh - 21px);
 }
 
 .route-planner {
@@ -78,11 +82,13 @@ body,
   bottom: 14px;
   left: 14px;
   max-height: calc(50vh - 21px);
+  max-height: calc(50dvh - 21px);
 }
 
 .system-inspector {
   right: 14px;
   max-height: calc(50vh - 21px);
+  max-height: calc(50dvh - 21px);
 }
 
 .settings-panel {
@@ -90,6 +96,7 @@ body,
   right: 14px;
   bottom: 14px;
   max-height: calc(50vh - 21px);
+  max-height: calc(50dvh - 21px);
 }
 
 .settings-status {
@@ -116,10 +123,12 @@ body,
 
 .settings-unit-options .chip-btn {
   flex: 1;
+  min-width: 0;
 }
 
 .settings-density-options .chip-btn {
   flex: 1;
+  min-width: 0;
 }
 
 .panel-header {
@@ -129,11 +138,16 @@ body,
   gap: 8px;
 }
 
+.panel-header > :first-child {
+  min-width: 0;
+}
+
 .panel-title {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
   color: #f8fafc;
+  overflow-wrap: anywhere;
 }
 
 .panel-minimize-btn {
@@ -187,7 +201,7 @@ body,
 
 .mode-segmented {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 3px;
   border-radius: 7px;
@@ -398,7 +412,7 @@ body,
   background: rgba(15, 23, 42, 0.7);
   color: #94a3b8;
   font-size: 10px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
@@ -533,6 +547,7 @@ body,
   margin-top: 2px;
   font-size: 12px;
   color: #f1f5f9;
+  overflow-wrap: anywhere;
 }
 
 .inspector-filter-button {
@@ -637,6 +652,11 @@ body,
   text-align: left;
 }
 
+.neighbor-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .neighbor-item:hover {
   border-color: rgba(56, 189, 248, 0.5);
   background: rgba(30, 41, 59, 0.85);
@@ -706,8 +726,15 @@ body,
   .hud-panel {
     width: calc(50vw - 12px);
     max-height: calc(50vh - 12px);
+    max-height: calc(50dvh - 12px);
     padding: 8px;
     gap: 8px;
+  }
+
+  .faction-legend,
+  .route-list {
+    max-height: none;
+    overflow: visible;
   }
 
   .visualization-panel {
@@ -742,5 +769,11 @@ body,
   .security-filter-toggle {
     padding: 5px 2px;
     font-size: 8px;
+  }
+}
+
+@media (max-width: 400px) {
+  .mode-segmented {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
