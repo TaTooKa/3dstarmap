@@ -1,0 +1,14 @@
+{
+  "name": "star-sector-data-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:stars": "node build-stars.js",
+    "build:jumps": "node build-jumps.js",
+    "build": "node build-stars.js && node build-jumps.js"
+  },
+  "dependencies": {
+    "csv-parse": "^5.6.0"
+  }
+}

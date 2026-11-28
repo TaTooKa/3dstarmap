@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { buildSectorGraph, normalizeEdgeKey } from './GraphBuilder';
+import type { CampaignLore, JumpLinesDataset, StarsDataset } from './types';
+
+const sampleStars: StarsDataset = {
+  meta: { radiusParsecs: 10, unit: 'parsecs', starCount: 4 },
+  stars: [
+    { id: '0', name: 'Sol', x: 0, y: 0, z: 0, spect: 'G2V', mag: -26.7 },
+    { id: '1', name: 'Alpha', x: 1, y: 0, z: 0, spect: 'K1V', mag: 1.2 },
+    { id: '2', name: 'Beta', x: 1, y: 2, z: 2, spect: 'M2V', mag: 8.5 },
+    { id: '3', name: 'Gamma', x: 3, y: 4, z: 0, spect: 'A0V', mag: 0.5 },
+  ],
+};
+
+const sampleJumps: JumpLinesDataset = {
+  meta: { algorithm: 'mst+gabriel', unit: 'parsecs', edgeCount: 3 },
+  edges: [
+    { from: '0', to: '1', dist: 1 },
+    { from: '1', to: '2', dist: 2.8284 },
+    { from: '2', to: '3', dist: 3.4641 },
+  ],
+};
+
+describe('GraphBuilder', () => {
+  it('normalizes edge keys symmetrically', () => {
+    expect(normalizeEdgeKey('10', '2')).toBe('10::2');
+    expect(normalizeEdgeKey('2', '10')).toBe('10::2');
+  });
+
+  it('merges stars, jump lines, and campaign lore overrides', () => {
+    const lore: CampaignLore = {
+      systems: {
+        '0': { displayName: 'Terra (Sol)', faction: 'Directorate' },
+      },
+      jumpOverrides: {
+        remove: [['2', '1']], // reversed order should still match 1::2
+        modify: [
+          { from: '1', to: '0', type: 'patrolled', label: 'Core Lane' },
+        ],
+        add: [
+          {
+            from: '0',
+            to: '3',
+            type: 'wormhole',
+            label: 'Gamma Gate',
+            hazard: 'Unstable',
+          },
+        ],
+      },
+    };
+
+    const graph = buildSectorGraph(sampleStars, sampleJumps, lore);
+
+    expect(graph.starsById.get('0')?.displayName).toBe('Terra (Sol)');
+    expect(graph.starsById.get('1')?.displayName).toBe('Alpha');
+
+    // Edge 1::2 was removed, 0::3 was added -> 3 total edges
+    expect(graph.edges).toHaveLength(3);
+    expect(
+      graph.edges.find((e) => e.id === normalizeEdgeKey('1', '2'))
+    ).toBeUndefined();
+
+    const patrolled = graph.edges.find(
+      (e) => e.id === normalizeEdgeKey('0', '1')
+    );
+    expect(patrolled?.type).toBe('patrolled');
+    expect(patrolled?.label).toBe('Core Lane');
+
+    const wormhole = graph.edges.find(
+      (e) => e.id === normalizeEdgeKey('0', '3')
+    );
+    expect(wormhole?.type).toBe('wormhole');
+    expect(wormhole?.dist).toBe(5); // sqrt(3^2 + 4^2) = 5
+
+    // Undirected adjacency check
+    expect(graph.adjacency.get('0')?.map((n) => n.to).sort()).toEqual([
+      '1',
+      '3',
+    ]);
+    expect(graph.adjacency.get('3')?.map((n) => n.to).sort()).toEqual([
+      '0',
+      '2',
+    ]);
+  });
+});

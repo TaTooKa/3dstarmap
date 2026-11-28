@@ -1,0 +1,223 @@
+import type { StarNode, StarSectorGraph } from '../logic/types';
+import { formatDistance, type DistanceUnit } from './units';
+
+export interface SystemInspectorCallbacks {
+  onSetStart: (starId: string) => void;
+  onSetEnd: (starId: string) => void;
+  onSelectNeighbor: (star: StarNode) => void;
+  onClose: () => void;
+}
+
+/**
+ * Right-hand sidebar displaying astronomical stats, campaign lore,
+ * connected jump lanes, and quick route-endpoint actions for a selected star.
+ */
+export class SystemInspector {
+  private readonly el: HTMLElement;
+  private readonly graph: StarSectorGraph;
+  private readonly callbacks: SystemInspectorCallbacks;
+  private selectedStar: StarNode | null = null;
+  private unit: DistanceUnit = 'ly';
+
+  constructor(
+    container: HTMLElement,
+    graph: StarSectorGraph,
+    callbacks: SystemInspectorCallbacks
+  ) {
+    this.graph = graph;
+    this.callbacks = callbacks;
+
+    this.el = document.createElement('aside');
+    this.el.className = 'hud-panel system-inspector hidden';
+    container.appendChild(this.el);
+  }
+
+  public setUnit(unit: DistanceUnit): void {
+    this.unit = unit;
+    if (this.selectedStar) {
+      this.render(this.selectedStar);
+    }
+  }
+
+  public setStar(star: StarNode | null): void {
+    this.selectedStar = star;
+    if (!star) {
+      this.el.classList.add('hidden');
+      this.el.replaceChildren();
+      return;
+    }
+    this.el.classList.remove('hidden');
+    this.render(star);
+  }
+
+  private render(star: StarNode): void {
+    this.el.replaceChildren();
+
+    const header = document.createElement('div');
+    header.className = 'panel-header';
+
+    const titleWrap = document.createElement('div');
+    const title = document.createElement('h2');
+    title.className = 'panel-title';
+    title.textContent = star.displayName;
+
+    const sub = document.createElement('div');
+    sub.className = 'panel-subtitle';
+    sub.textContent =
+      star.displayName !== star.name
+        ? `${star.name} • HYG #${star.id}`
+        : `HYG #${star.id}`;
+
+    titleWrap.append(title, sub);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'icon-btn';
+    closeBtn.textContent = '×';
+    closeBtn.title = 'Close inspector';
+    closeBtn.addEventListener('click', () => {
+      this.setStar(null);
+      this.callbacks.onClose();
+    });
+
+    header.append(titleWrap, closeBtn);
+    this.el.appendChild(header);
+
+    // Quick route actions
+    const actions = document.createElement('div');
+    actions.className = 'inspector-actions';
+
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
+    startBtn.className = 'btn btn-secondary';
+    startBtn.textContent = 'Set as Start';
+    startBtn.addEventListener('click', () => this.callbacks.onSetStart(star.id));
+
+    const endBtn = document.createElement('button');
+    endBtn.type = 'button';
+    endBtn.className = 'btn btn-primary';
+    endBtn.textContent = 'Set as Destination';
+    endBtn.addEventListener('click', () => this.callbacks.onSetEnd(star.id));
+
+    actions.append(startBtn, endBtn);
+    this.el.appendChild(actions);
+
+    // Astronomical stats
+    const distSol = Math.hypot(star.x, star.y, star.z);
+    const stats = document.createElement('div');
+    stats.className = 'stat-grid';
+    stats.append(
+      this.makeStat('Spectral', star.spect),
+      this.makeStat('Dist (Sol)', formatDistance(distSol, this.unit)),
+      this.makeStat('App. Mag', star.mag !== null ? String(star.mag) : '—'),
+      this.makeStat(
+        'Coords (pc)',
+        `${star.x.toFixed(2)}, ${star.y.toFixed(2)}, ${star.z.toFixed(2)}`
+      )
+    );
+    this.el.appendChild(stats);
+
+    // Campaign lore section
+    if (star.lore) {
+      const loreBox = document.createElement('div');
+      loreBox.className = 'lore-box';
+
+      if (star.lore.faction || star.lore.techLevel) {
+        const badges = document.createElement('div');
+        badges.className = 'badge-row';
+        if (star.lore.faction) {
+          const b = document.createElement('span');
+          b.className = 'badge badge-faction';
+          b.textContent = star.lore.faction;
+          badges.appendChild(b);
+        }
+        if (star.lore.techLevel) {
+          const b = document.createElement('span');
+          b.className = 'badge badge-tl';
+          b.textContent = star.lore.techLevel;
+          badges.appendChild(b);
+        }
+        loreBox.appendChild(badges);
+      }
+
+      if (star.lore.planets && star.lore.planets.length > 0) {
+        const planets = document.createElement('div');
+        planets.className = 'lore-field';
+        const label = document.createElement('strong');
+        label.textContent = 'Worlds: ';
+        planets.append(label, document.createTextNode(star.lore.planets.join(', ')));
+        loreBox.appendChild(planets);
+      }
+
+      if (star.lore.notes) {
+        const notes = document.createElement('p');
+        notes.className = 'lore-notes';
+        notes.textContent = star.lore.notes;
+        loreBox.appendChild(notes);
+      }
+
+      this.el.appendChild(loreBox);
+    }
+
+    // Connected jump lanes
+    const neighbors = [...(this.graph.adjacency.get(star.id) ?? [])].sort(
+      (a, b) => a.edge.dist - b.edge.dist
+    );
+
+    const linksHeader = document.createElement('div');
+    linksHeader.className = 'section-label';
+    linksHeader.textContent = `Jump Connections (${neighbors.length})`;
+    this.el.appendChild(linksHeader);
+
+    const list = document.createElement('ul');
+    list.className = 'neighbor-list';
+
+    for (const { to, edge } of neighbors) {
+      const target = this.graph.starsById.get(to);
+      if (!target) continue;
+
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'neighbor-item';
+      btn.addEventListener('click', () => this.callbacks.onSelectNeighbor(target));
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'neighbor-name';
+      nameSpan.textContent = edge.label
+        ? `${target.displayName} (${edge.label})`
+        : target.displayName;
+
+      const rightSpan = document.createElement('span');
+      rightSpan.className = 'neighbor-meta';
+      if (edge.type !== 'standard') {
+        const tag = document.createElement('span');
+        tag.className = `jump-tag jump-${edge.type}`;
+        tag.textContent = edge.type;
+        rightSpan.appendChild(tag);
+      }
+      const distSpan = document.createElement('span');
+      distSpan.textContent = formatDistance(edge.dist, this.unit);
+      rightSpan.appendChild(distSpan);
+
+      btn.append(nameSpan, rightSpan);
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+
+    this.el.appendChild(list);
+  }
+
+  private makeStat(label: string, value: string): HTMLDivElement {
+    const cell = document.createElement('div');
+    cell.className = 'stat-cell';
+    const k = document.createElement('div');
+    k.className = 'stat-label';
+    k.textContent = label;
+    const v = document.createElement('div');
+    v.className = 'stat-value';
+    v.textContent = value;
+    cell.append(k, v);
+    return cell;
+  }
+}

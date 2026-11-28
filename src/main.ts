@@ -1,0 +1,108 @@
+import './style.css';
+import * as THREE from 'three';
+import { buildSectorGraph } from './logic/GraphBuilder';
+import { collectCorridorEdgeIds } from './logic/RouteFinder';
+import type {
+  CampaignLore,
+  JumpLinesDataset,
+  StarsDataset,
+} from './logic/types';
+import { JumpNetwork } from './scene/JumpNetwork';
+import { ReferenceGrid } from './scene/ReferenceGrid';
+import { SceneManager } from './scene/SceneManager';
+import { StarField } from './scene/StarField';
+import { RoutePlannerUI } from './ui/RoutePlannerUI';
+import { SystemInspector } from './ui/SystemInspector';
+import { Tooltip } from './ui/Tooltip';
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
+  }
+  return (await res.json()) as T;
+}
+
+async function init() {
+  const viewport = document.getElementById('viewport');
+  const uiOverlay = document.getElementById('ui-overlay');
+  if (!viewport || !uiOverlay) {
+    throw new Error('Missing #viewport or #ui-overlay element');
+  }
+
+  const [starsData, jumpsData, loreData] = await Promise.all([
+    fetchJson<StarsDataset>('/data/stars.json'),
+    fetchJson<JumpLinesDataset>('/data/jump-lines.json'),
+    fetchJson<CampaignLore>('/data/campaign-lore.json').catch(
+      () => ({}) as CampaignLore
+    ),
+  ]);
+
+  const graph = buildSectorGraph(starsData, jumpsData, loreData);
+  const stars = Array.from(graph.starsById.values());
+
+  const tooltip = new Tooltip(uiOverlay);
+  const referenceGrid = new ReferenceGrid(starsData.meta.radiusParsecs);
+  const starField = new StarField(stars);
+  const jumpNetwork = new JumpNetwork(graph);
+
+  let inspector: SystemInspector;
+  let routePlanner: RoutePlannerUI;
+
+  const sceneManager = new SceneManager(viewport, {
+    onStarHover: (star, pos) => {
+      tooltip.show(star, pos);
+    },
+    onStarSelect: (star) => {
+      inspector.setStar(star);
+      if (star) {
+        sceneManager.flyTo(new THREE.Vector3(star.x, star.y, star.z));
+      }
+    },
+  });
+
+  sceneManager.scene.add(referenceGrid.group);
+  sceneManager.attachStarField(starField);
+  sceneManager.attachJumpNetwork(jumpNetwork);
+
+  inspector = new SystemInspector(uiOverlay, graph, {
+    onSetStart: (id) => routePlanner.setStart(id),
+    onSetEnd: (id) => routePlanner.setEnd(id),
+    onSelectNeighbor: (star) => {
+      starField.setSelectedStar(star);
+      inspector.setStar(star);
+      sceneManager.flyTo(new THREE.Vector3(star.x, star.y, star.z));
+    },
+    onClose: () => {
+      starField.setSelectedStar(null);
+    },
+  });
+
+  routePlanner = new RoutePlannerUI(uiOverlay, graph, {
+    onRoutesChanged: (response) => {
+      const corridor = collectCorridorEdgeIds(response.routes);
+      jumpNetwork.highlightCorridor(corridor.size > 0 ? corridor : null);
+      jumpNetwork.highlightRoute(null);
+    },
+    onRouteHover: (route) => {
+      jumpNetwork.highlightRoute(route);
+    },
+    onRouteSelect: (route) => {
+      jumpNetwork.highlightRoute(route);
+    },
+    onUnitChange: (unit) => {
+      tooltip.setUnit(unit);
+      inspector.setUnit(unit);
+    },
+    onToggleGrid: (visible) => {
+      referenceGrid.setVisible(visible);
+    },
+    onToggleDropLines: (visible) => {
+      starField.setDropLinesVisible(visible);
+    },
+  });
+}
+
+init().catch((err) => {
+  console.error('Failed to initialize star map:', err);
+});

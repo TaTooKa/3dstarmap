@@ -1,0 +1,60 @@
+{
+  "systems": {
+    "0": {
+      "displayName": "Sol (Earth)",
+      "faction": "Terran Directorate",
+      "techLevel": "TL-5",
+      "planets": ["Mercury", "Venus", "Earth", "Mars", "Belt Stations"],
+      "notes": "Cradle of humanity and seat of the Directorate Senate."
+    },
+    "71456": {
+      "displayName": "Alpha Centauri (Rigil Kentaurus)",
+      "faction": "Terran Directorate",
+      "techLevel": "TL-5",
+      "planets": ["Chiron", "Tartarus"],
+      "notes": "Primary coreward naval shipyard and customs checkpoint."
+    },
+    "32263": {
+      "displayName": "Sirius",
+      "faction": "Sirian Freeholders",
+      "techLevel": "TL-4",
+      "planets": ["New Alexandria", "Canis Prime"],
+      "notes": "Major commercial hub and gateway to the rimward frontier."
+    },
+    "87665": {
+      "displayName": "Barnard's Star",
+      "faction": "Independent / Frontier",
+      "techLevel": "TL-3",
+      "planets": ["Outpost Haven"],
+      "notes": "Fuel depot and listening post on the edge of Core space."
+    }
+  },
+  "jumpOverrides": {
+    "remove": [
+      ["0", "87665"]
+    ],
+    "add": [
+      {
+        "from": "0",
+        "to": "32263",
+        "type": "wormhole",
+        "label": "Sirius Reliquary Gate",
+        "hazard": "Requires Precursor Key"
+      }
+    ],
+    "modify": [
+      {
+        "from": "0",
+        "to": "70666",
+        "type": "patrolled",
+        "label": "The Golden Corridor"
+      },
+      {
+        "from": "70666",
+        "to": "71453",
+        "type": "patrolled",
+        "label": "Centauri Local Lane"
+      }
+    ]
+  }
+}

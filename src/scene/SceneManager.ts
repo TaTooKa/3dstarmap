@@ -1,0 +1,212 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { StarNode } from '../logic/types';
+import type { JumpNetwork } from './JumpNetwork';
+import type { StarField } from './StarField';
+
+export interface SceneCallbacks {
+  onStarHover?: (
+    star: StarNode | null,
+    screenPos: { x: number; y: number }
+  ) => void;
+  onStarSelect?: (star: StarNode | null) => void;
+}
+
+interface FlyToState {
+  startTime: number;
+  durationMs: number;
+  fromTarget: THREE.Vector3;
+  toTarget: THREE.Vector3;
+  fromCamera: THREE.Vector3;
+  toCamera: THREE.Vector3;
+}
+
+/**
+ * Manages WebGLRenderer, PerspectiveCamera, OrbitControls, smooth fly-to
+ * transitions, resize updates, and star pointer raycasting.
+ */
+export class SceneManager {
+  public readonly scene = new THREE.Scene();
+  public readonly camera: THREE.PerspectiveCamera;
+  public readonly renderer: THREE.WebGLRenderer;
+  public readonly controls: OrbitControls;
+
+  private readonly container: HTMLElement;
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly pointerNdc = new THREE.Vector2();
+
+  private starField: StarField | null = null;
+  private jumpNetwork: JumpNetwork | null = null;
+  private callbacks: SceneCallbacks;
+
+  private flyToState: FlyToState | null = null;
+  private pointerDownPos: { x: number; y: number } | null = null;
+  private hoveredStarId: string | null = null;
+  private rafId = 0;
+
+  private readonly resizeObserver: ResizeObserver;
+
+  constructor(container: HTMLElement, callbacks: SceneCallbacks = {}) {
+    this.container = container;
+    this.callbacks = callbacks;
+
+    this.scene.background = new THREE.Color(0x050814);
+
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+
+    this.camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 300);
+    this.camera.position.set(10, 9, 14);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(width, height);
+    container.appendChild(this.renderer.domElement);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 0.6;
+    this.controls.maxDistance = 80;
+    this.controls.addEventListener('start', () => {
+      this.flyToState = null;
+    });
+
+    this.bindPointerEvents();
+
+    this.resizeObserver = new ResizeObserver(() => this.handleResize());
+    this.resizeObserver.observe(container);
+
+    this.animate();
+  }
+
+  public attachStarField(starField: StarField): void {
+    this.starField = starField;
+    this.scene.add(starField.group);
+  }
+
+  public attachJumpNetwork(jumpNetwork: JumpNetwork): void {
+    this.jumpNetwork = jumpNetwork;
+    this.scene.add(jumpNetwork.group);
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+    jumpNetwork.setResolution(width, height);
+  }
+
+  public flyTo(target: THREE.Vector3, offsetDistance = 5.5, durationMs = 550): void {
+    const offset = this.camera.position
+      .clone()
+      .sub(this.controls.target)
+      .normalize()
+      .multiplyScalar(offsetDistance);
+
+    if (offset.lengthSq() < 0.001) {
+      offset.set(0, 2, offsetDistance);
+    }
+
+    this.flyToState = {
+      startTime: performance.now(),
+      durationMs,
+      fromTarget: this.controls.target.clone(),
+      toTarget: target.clone(),
+      fromCamera: this.camera.position.clone(),
+      toCamera: target.clone().add(offset),
+    };
+  }
+
+  private handleResize(): void {
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+    if (width <= 0 || height <= 0) return;
+
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height);
+    this.jumpNetwork?.setResolution(width, height);
+  }
+
+  private pickStar(clientX: number, clientY: number): StarNode | null {
+    if (!this.starField) return null;
+
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+    const hits = this.raycaster.intersectObject(this.starField.hitMesh, false);
+    if (hits.length === 0 || hits[0].instanceId === undefined) {
+      return null;
+    }
+
+    return this.starField.getStarAtInstance(hits[0].instanceId) ?? null;
+  }
+
+  private bindPointerEvents(): void {
+    const dom = this.renderer.domElement;
+
+    dom.addEventListener('pointerdown', (e) => {
+      this.pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    dom.addEventListener('pointermove', (e) => {
+      const star = this.pickStar(e.clientX, e.clientY);
+      dom.style.cursor = star ? 'pointer' : 'grab';
+
+      const nextId = star?.id ?? null;
+      if (nextId !== this.hoveredStarId || star) {
+        this.hoveredStarId = nextId;
+        this.callbacks.onStarHover?.(star, { x: e.clientX, y: e.clientY });
+      }
+    });
+
+    dom.addEventListener('pointerup', (e) => {
+      if (!this.pointerDownPos) return;
+      const moved = Math.hypot(
+        e.clientX - this.pointerDownPos.x,
+        e.clientY - this.pointerDownPos.y
+      );
+      this.pointerDownPos = null;
+      if (moved > 5) return;
+
+      const star = this.pickStar(e.clientX, e.clientY);
+      this.starField?.setSelectedStar(star);
+      this.callbacks.onStarSelect?.(star);
+    });
+  }
+
+  private animate = (): void => {
+    this.rafId = requestAnimationFrame(this.animate);
+
+    if (this.flyToState) {
+      const elapsed = performance.now() - this.flyToState.startTime;
+      const t = Math.min(1, elapsed / this.flyToState.durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+
+      this.controls.target.lerpVectors(
+        this.flyToState.fromTarget,
+        this.flyToState.toTarget,
+        eased
+      );
+      this.camera.position.lerpVectors(
+        this.flyToState.fromCamera,
+        this.flyToState.toCamera,
+        eased
+      );
+
+      if (t >= 1) {
+        this.flyToState = null;
+      }
+    }
+
+    this.controls.update();
+    this.starField?.updateBillboard(this.camera);
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  public dispose(): void {
+    cancelAnimationFrame(this.rafId);
+    this.resizeObserver.disconnect();
+    this.controls.dispose();
+    this.renderer.dispose();
+  }
+}
