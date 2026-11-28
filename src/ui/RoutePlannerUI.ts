@@ -376,7 +376,7 @@ export class RoutePlannerUI {
 
     this.extraHopsSelect = document.createElement('select');
     this.extraHopsSelect.className = 'input-control';
-    for (const val of [0, 1, 2, 3]) {
+    for (const val of [0, 1, 2, 3, 4, 5]) {
       const opt = document.createElement('option');
       opt.value = String(val);
       opt.textContent = val === 0 ? 'Shortest only (+0)' : `Up to +${val} hops`;
