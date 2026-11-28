@@ -85,15 +85,16 @@ export class RoutePlannerUI {
     this.callbacks = callbacks;
 
     this.visualizationEl = document.createElement('aside');
-    this.visualizationEl.className = 'hud-panel visualization-panel';
+    this.visualizationEl.className =
+      'hud-panel visualization-panel panel-minimized';
     container.appendChild(this.visualizationEl);
 
     this.el = document.createElement('aside');
-    this.el.className = 'hud-panel route-planner';
+    this.el.className = 'hud-panel route-planner panel-minimized';
     container.appendChild(this.el);
 
     this.settingsEl = document.createElement('aside');
-    this.settingsEl.className = 'hud-panel settings-panel';
+    this.settingsEl.className = 'hud-panel settings-panel panel-minimized';
     container.appendChild(this.settingsEl);
 
     const routeHeader = document.createElement('div');
