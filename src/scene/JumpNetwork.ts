@@ -34,10 +34,17 @@ export class JumpNetwork {
 
   private readonly graph: StarSectorGraph;
   private readonly edgesById = new Map<string, GraphEdge>();
-  private readonly baseLayers: Array<{
+  private readonly typeGroup = new THREE.Group();
+  private readonly factionGroup = new THREE.Group();
+  private readonly typeLayers: Array<{
     material: THREE.LineBasicMaterial | THREE.LineDashedMaterial;
     baseOpacity: number;
   }> = [];
+  private readonly factionNeutralLayers: Array<{
+    material: THREE.LineBasicMaterial;
+    baseOpacity: number;
+  }> = [];
+  private factionConstellationMat: LineMaterial | null = null;
 
   private readonly corridorMaterial: LineMaterial;
   private corridorMesh: LineSegments2 | null = null;
@@ -52,6 +59,9 @@ export class JumpNetwork {
     }
 
     this.buildBaseLayers();
+    this.buildFactionLayers();
+    this.factionGroup.visible = false;
+    this.group.add(this.typeGroup, this.factionGroup);
 
     this.corridorMaterial = new LineMaterial({
       color: 0x38bdf8,
@@ -129,14 +139,80 @@ export class JumpNetwork {
       }
       segments.renderOrder = 1;
 
-      this.baseLayers.push({ material, baseOpacity: cfg.baseOpacity });
-      this.group.add(segments);
+      this.typeLayers.push({ material, baseOpacity: cfg.baseOpacity });
+      this.typeGroup.add(segments);
     }
+  }
+
+  private buildFactionLayers(): void {
+    const internalPositions: number[] = [];
+    const internalColors: number[] = [];
+    const neutralPositions: number[] = [];
+    const color = new THREE.Color();
+
+    for (const edge of this.graph.edges) {
+      const a = this.graph.starsById.get(edge.from);
+      const b = this.graph.starsById.get(edge.to);
+      if (!a || !b) continue;
+
+      if (a.faction && a.faction === b.faction && a.factionColor) {
+        color.set(a.factionColor);
+        internalPositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        internalColors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+      } else {
+        neutralPositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+    }
+
+    if (neutralPositions.length > 0) {
+      const neutralGeo = new THREE.BufferGeometry();
+      neutralGeo.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(neutralPositions, 3)
+      );
+      const neutralMat = new THREE.LineBasicMaterial({
+        color: 0x334155,
+        transparent: true,
+        opacity: 0.1,
+        depthWrite: false,
+      });
+      const neutralMesh = new THREE.LineSegments(neutralGeo, neutralMat);
+      neutralMesh.renderOrder = 1;
+      this.factionNeutralLayers.push({ material: neutralMat, baseOpacity: 0.1 });
+      this.factionGroup.add(neutralMesh);
+    }
+
+    if (internalPositions.length > 0) {
+      const internalGeo = new LineSegmentsGeometry();
+      internalGeo.setPositions(internalPositions);
+      internalGeo.setColors(internalColors);
+
+      this.factionConstellationMat = new LineMaterial({
+        vertexColors: true,
+        linewidth: 2.6,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+        resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
+      });
+      const internalMesh = new LineSegments2(
+        internalGeo,
+        this.factionConstellationMat
+      );
+      internalMesh.renderOrder = 1;
+      this.factionGroup.add(internalMesh);
+    }
+  }
+
+  public setColorMode(mode: 'type' | 'faction'): void {
+    this.typeGroup.visible = mode === 'type';
+    this.factionGroup.visible = mode === 'faction';
   }
 
   public setResolution(width: number, height: number): void {
     this.corridorMaterial.resolution.set(width, height);
     this.activeRouteMaterial.resolution.set(width, height);
+    this.factionConstellationMat?.resolution.set(width, height);
   }
 
   public highlightCorridor(edgeIds: Set<string> | null): void {
@@ -147,8 +223,14 @@ export class JumpNetwork {
     }
 
     const hasCorridor = Boolean(edgeIds && edgeIds.size > 0);
-    for (const layer of this.baseLayers) {
+    for (const layer of this.typeLayers) {
       layer.material.opacity = hasCorridor ? 0.12 : layer.baseOpacity;
+    }
+    for (const layer of this.factionNeutralLayers) {
+      layer.material.opacity = hasCorridor ? 0.06 : layer.baseOpacity;
+    }
+    if (this.factionConstellationMat) {
+      this.factionConstellationMat.opacity = hasCorridor ? 0.35 : 0.92;
     }
 
     if (!edgeIds || edgeIds.size === 0) return;

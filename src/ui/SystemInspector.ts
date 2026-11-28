@@ -117,21 +117,24 @@ export class SystemInspector {
     );
     this.el.appendChild(stats);
 
-    // Campaign lore section
-    if (star.lore) {
+    // Campaign lore / faction section
+    if (star.lore || star.faction) {
       const loreBox = document.createElement('div');
       loreBox.className = 'lore-box';
 
-      if (star.lore.faction || star.lore.techLevel) {
+      if (star.faction || star.lore?.techLevel) {
         const badges = document.createElement('div');
         badges.className = 'badge-row';
-        if (star.lore.faction) {
+        if (star.faction) {
           const b = document.createElement('span');
           b.className = 'badge badge-faction';
-          b.textContent = star.lore.faction;
+          b.textContent = star.faction;
+          if (star.factionColor) {
+            b.style.borderLeft = `3px solid ${star.factionColor}`;
+          }
           badges.appendChild(b);
         }
-        if (star.lore.techLevel) {
+        if (star.lore?.techLevel) {
           const b = document.createElement('span');
           b.className = 'badge badge-tl';
           b.textContent = star.lore.techLevel;
@@ -140,7 +143,7 @@ export class SystemInspector {
         loreBox.appendChild(badges);
       }
 
-      if (star.lore.planets && star.lore.planets.length > 0) {
+      if (star.lore?.planets && star.lore.planets.length > 0) {
         const planets = document.createElement('div');
         planets.className = 'lore-field';
         const label = document.createElement('strong');
@@ -149,7 +152,7 @@ export class SystemInspector {
         loreBox.appendChild(planets);
       }
 
-      if (star.lore.notes) {
+      if (star.lore?.notes) {
         const notes = document.createElement('p');
         notes.className = 'lore-notes';
         notes.textContent = star.lore.notes;

@@ -51,6 +51,19 @@ export interface SystemLore {
   notes?: string;
 }
 
+export interface FactionConfig {
+  color: string;
+  description?: string;
+  stars?: string[];
+}
+
+export interface FactionInfo {
+  name: string;
+  color: string;
+  description?: string;
+  starCount: number;
+}
+
 export interface JumpOverrideAdd {
   from: string;
   to: string;
@@ -69,6 +82,7 @@ export interface JumpOverrideModify {
 }
 
 export interface CampaignLore {
+  factions?: Record<string, FactionConfig>;
   systems?: Record<string, SystemLore>;
   jumpOverrides?: {
     remove?: [string, string][];
@@ -80,6 +94,8 @@ export interface CampaignLore {
 export interface StarNode extends StarRecord {
   displayName: string;
   lore?: SystemLore;
+  faction?: string;
+  factionColor?: string;
 }
 
 export interface GraphEdge {
@@ -101,6 +117,7 @@ export interface StarSectorGraph {
   starsById: Map<string, StarNode>;
   edges: GraphEdge[];
   adjacency: Map<string, AdjacencyEntry[]>;
+  factions: Map<string, FactionInfo>;
 }
 
 export interface RouteFilterOptions {

@@ -82,4 +82,30 @@ describe('GraphBuilder', () => {
       '2',
     ]);
   });
+
+  it('resolves faction sectors from both factions.stars and systems.faction', () => {
+    const lore: CampaignLore = {
+      factions: {
+        'Terran Directorate': {
+          color: '#38bdf8',
+          stars: ['0', '1'],
+        },
+      },
+      systems: {
+        '2': { faction: 'Free Traders' },
+      },
+    };
+
+    const graph = buildSectorGraph(sampleStars, sampleJumps, lore);
+
+    expect(graph.starsById.get('0')?.faction).toBe('Terran Directorate');
+    expect(graph.starsById.get('0')?.factionColor).toBe('#38bdf8');
+    expect(graph.starsById.get('1')?.faction).toBe('Terran Directorate');
+    expect(graph.starsById.get('2')?.faction).toBe('Free Traders');
+    expect(graph.starsById.get('2')?.factionColor).toBeTruthy();
+    expect(graph.starsById.get('3')?.faction).toBeUndefined();
+
+    expect(graph.factions.get('Terran Directorate')?.starCount).toBe(2);
+    expect(graph.factions.get('Free Traders')?.starCount).toBe(1);
+  });
 });

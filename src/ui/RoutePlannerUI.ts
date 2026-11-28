@@ -14,6 +14,7 @@ export interface RoutePlannerCallbacks {
   onUnitChange: (unit: DistanceUnit) => void;
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
+  onToggleFactions: (enabled: boolean) => void;
 }
 
 /**
@@ -35,6 +36,7 @@ export class RoutePlannerUI {
   private readonly unitBtn: HTMLButtonElement;
   private readonly summaryEl: HTMLDivElement;
   private readonly routeListEl: HTMLDivElement;
+  private readonly factionLegendEl: HTMLDivElement;
 
   private unit: DistanceUnit = 'ly';
   private selectedRouteIndex: number | null = null;
@@ -76,10 +78,17 @@ export class RoutePlannerUI {
     const dropsBtn = this.makeToggleChip('Drops', true, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
+    const factionsBtn = this.makeToggleChip('Factions', false, (v) => {
+      this.factionLegendEl.classList.toggle('hidden', !v);
+      this.callbacks.onToggleFactions(v);
+    });
 
-    toggles.append(this.unitBtn, gridBtn, dropsBtn);
+    toggles.append(this.unitBtn, gridBtn, dropsBtn, factionsBtn);
     header.append(title, toggles);
     this.el.appendChild(header);
+
+    this.factionLegendEl = this.buildFactionLegend();
+    this.el.appendChild(this.factionLegendEl);
 
     // Sorted star options: Sol + lore systems first, then alphabetical
     const sortedStars = Array.from(graph.starsById.values()).sort((a, b) => {
@@ -370,6 +379,41 @@ export class RoutePlannerUI {
     span.textContent = labelText;
     label.append(span, control);
     return label;
+  }
+
+  private buildFactionLegend(): HTMLDivElement {
+    const legend = document.createElement('div');
+    legend.className = 'faction-legend hidden';
+
+    if (this.graph.factions.size === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'legend-empty';
+      empty.textContent = 'No factions defined in campaign-lore.json.';
+      legend.appendChild(empty);
+      return legend;
+    }
+
+    for (const faction of this.graph.factions.values()) {
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+
+      const swatch = document.createElement('span');
+      swatch.className = 'legend-swatch';
+      swatch.style.backgroundColor = faction.color;
+
+      const name = document.createElement('span');
+      name.className = 'legend-name';
+      name.textContent = faction.name;
+
+      const count = document.createElement('span');
+      count.className = 'legend-count';
+      count.textContent = String(faction.starCount);
+
+      item.append(swatch, name, count);
+      legend.appendChild(item);
+    }
+
+    return legend;
   }
 
   private makeToggleChip(

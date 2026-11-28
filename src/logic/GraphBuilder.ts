@@ -1,12 +1,23 @@
 import type {
   AdjacencyEntry,
   CampaignLore,
+  FactionInfo,
   GraphEdge,
   JumpLinesDataset,
   StarNode,
   StarSectorGraph,
   StarsDataset,
 } from './types';
+
+const FALLBACK_FACTION_COLORS = [
+  '#38bdf8',
+  '#c084fc',
+  '#fbbf24',
+  '#34d399',
+  '#f472b6',
+  '#fb7185',
+  '#a78bfa',
+];
 
 export function normalizeEdgeKey(idA: string, idB: string): string {
   return idA < idB ? `${idA}::${idB}` : `${idB}::${idA}`;
@@ -29,13 +40,53 @@ export function buildSectorGraph(
   const starsById = new Map<string, StarNode>();
   const adjacency = new Map<string, AdjacencyEntry[]>();
   const systemsLore = loreData.systems ?? {};
+  const factionsConfig = loreData.factions ?? {};
+
+  const factions = new Map<string, FactionInfo>();
+  const starFactionFromConfig = new Map<string, string>();
+  let fallbackIdx = 0;
+
+  const ensureFaction = (name: string): FactionInfo => {
+    const existing = factions.get(name);
+    if (existing) return existing;
+    const cfg = factionsConfig[name];
+    const color =
+      cfg?.color ??
+      FALLBACK_FACTION_COLORS[fallbackIdx++ % FALLBACK_FACTION_COLORS.length];
+    const info: FactionInfo = {
+      name,
+      color,
+      description: cfg?.description,
+      starCount: 0,
+    };
+    factions.set(name, info);
+    return info;
+  };
+
+  for (const [factionName, cfg] of Object.entries(factionsConfig)) {
+    ensureFaction(factionName);
+    for (const starId of cfg.stars ?? []) {
+      starFactionFromConfig.set(starId, factionName);
+    }
+  }
 
   for (const star of starsData.stars) {
     const lore = systemsLore[star.id];
+    const factionName = lore?.faction ?? starFactionFromConfig.get(star.id);
+    let factionColor: string | undefined;
+
+    if (factionName) {
+      const info = ensureFaction(factionName);
+      info.starCount += 1;
+      factionColor = info.color;
+    }
+
     const node: StarNode = {
       ...star,
       displayName: lore?.displayName?.trim() || star.name,
       lore,
+      faction: factionName,
+      factionColor,
     };
     starsById.set(star.id, node);
     adjacency.set(star.id, []);
@@ -101,5 +152,5 @@ export function buildSectorGraph(
     adjacency.get(edge.to)!.push({ to: edge.from, edge });
   }
 
-  return { starsById, edges, adjacency };
+  return { starsById, edges, adjacency, factions };
 }

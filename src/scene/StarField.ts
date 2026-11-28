@@ -19,6 +19,7 @@ function getSpectralColor(spect: string): number {
 function getStarScale(star: StarNode): number {
   if (star.id === '0') return 1.75;
   if (star.lore) return 1.35;
+  if (star.faction) return 1.15;
   if (star.mag === null) return 0.85;
   // Brighter (lower magnitude) stars appear slightly larger
   const normalized = THREE.MathUtils.clamp((12 - star.mag) / 12, 0, 1);
@@ -199,5 +200,33 @@ export class StarField {
 
   public setDropLinesVisible(visible: boolean): void {
     this.dropLines.visible = visible;
+  }
+
+  public setColorMode(mode: 'spectral' | 'faction'): void {
+    const color = new THREE.Color();
+    const glowColorAttr = this.glowPoints.geometry.getAttribute(
+      'color'
+    ) as THREE.BufferAttribute;
+
+    for (let i = 0; i < this.stars.length; i++) {
+      const star = this.stars[i];
+      if (mode === 'faction') {
+        if (star.factionColor) {
+          color.set(star.factionColor);
+        } else {
+          color.setHex(0x475569);
+        }
+      } else {
+        color.setHex(getSpectralColor(star.spect));
+      }
+
+      this.visualMesh.setColorAt(i, color);
+      glowColorAttr.setXYZ(i, color.r, color.g, color.b);
+    }
+
+    if (this.visualMesh.instanceColor) {
+      this.visualMesh.instanceColor.needsUpdate = true;
+    }
+    glowColorAttr.needsUpdate = true;
   }
 }

@@ -100,6 +100,10 @@ async function init() {
     onToggleDropLines: (visible) => {
       starField.setDropLinesVisible(visible);
     },
+    onToggleFactions: (enabled) => {
+      starField.setColorMode(enabled ? 'faction' : 'spectral');
+      jumpNetwork.setColorMode(enabled ? 'faction' : 'type');
+    },
   });
 }
 
