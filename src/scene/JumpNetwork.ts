@@ -71,7 +71,6 @@ function createCloudMaterial(): THREE.ShaderMaterial {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
-      uOpacityScale: { value: 1 },
     },
     vertexShader: `
       uniform float uPixelRatio;
@@ -93,7 +92,6 @@ function createCloudMaterial(): THREE.ShaderMaterial {
       }
     `,
     fragmentShader: `
-      uniform float uOpacityScale;
       varying vec3 vColor;
       varying float vOpacity;
       void main() {
@@ -101,7 +99,7 @@ function createCloudMaterial(): THREE.ShaderMaterial {
         float dist = length(uv) * 2.0;
         if (dist > 1.0) discard;
         float falloff = exp(-dist * dist * 2.8);
-        gl_FragColor = vec4(vColor, vOpacity * falloff * uOpacityScale);
+        gl_FragColor = vec4(vColor, vOpacity * falloff);
       }
     `,
     toneMapped: false,
@@ -185,7 +183,6 @@ interface ConstellationLayerState {
   group: THREE.Group;
   edges: ConstellationEdge[];
   cloudParticles: ConstellationCloudParticle[];
-  cloudGroupKeys: Set<string>;
   mesh: LineSegments2 | null;
   cloudMesh: THREE.Points | null;
   neutralMesh: THREE.LineSegments | null;
@@ -478,7 +475,6 @@ export class JumpNetwork {
       group: targetGroup,
       edges: constellationEdges,
       cloudParticles,
-      cloudGroupKeys: new Set(cloudParticles.map((particle) => particle.key)),
       mesh: null,
       cloudMesh: null,
       neutralMesh,
@@ -505,14 +501,6 @@ export class JumpNetwork {
     }
 
     const hasFilter = Boolean(activeFilter && activeFilter.size > 0);
-    const visibleCloudGroupCount = hasFilter
-      ? Array.from(activeFilter!).filter((key) => state.cloudGroupKeys.has(key))
-          .length
-      : state.cloudGroupKeys.size;
-    state.cloudMaterial.uniforms.uOpacityScale.value = Math.min(
-      1,
-      1.25 / Math.sqrt(Math.max(1, visibleCloudGroupCount))
-    );
     if (state.neutralMesh) {
       state.neutralMesh.visible = !hasFilter;
     }
