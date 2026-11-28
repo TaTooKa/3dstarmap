@@ -239,7 +239,7 @@ export class RoutePlannerUI {
       const opt = document.createElement('option');
       opt.value = String(val);
       opt.textContent = val === 0 ? 'Shortest only (+0)' : `Up to +${val} hops`;
-      if (val === 2) opt.selected = true;
+      if (val === 0) opt.selected = true;
       this.extraHopsSelect.appendChild(opt);
     }
     filters.appendChild(this.makeField('Detour Allowance', this.extraHopsSelect));
@@ -255,6 +255,11 @@ export class RoutePlannerUI {
     filters.appendChild(
       this.makeField('Max Search Steps', this.maxSearchStepsInput)
     );
+
+    const securityFilterLabel = document.createElement('div');
+    securityFilterLabel.className = 'field-label';
+    securityFilterLabel.textContent = 'AVOID SYSTEMS BY SECURITY LEVELS';
+    filters.appendChild(securityFilterLabel);
 
     const securityFilters = document.createElement('div');
     securityFilters.className = 'security-filter-buttons';
