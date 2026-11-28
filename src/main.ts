@@ -104,6 +104,9 @@ async function init() {
     onToggleDropLines: (visible) => {
       starField.setDropLinesVisible(visible);
     },
+    onCloudDensityChange: (density) => {
+      jumpNetwork.setCloudDensity(density);
+    },
     onViewModeChange: (mode, activeFilter) => {
       starField.setColorMode(mode, activeFilter);
       jumpNetwork.setColorMode(

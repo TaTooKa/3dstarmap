@@ -5,6 +5,7 @@ import {
 import type {
   RouteResult,
   RouteSearchResponse,
+  CloudDensity,
   SecurityLevel,
   StarNode,
   StarSectorGraph,
@@ -16,6 +17,12 @@ import { formatDistance, toParsecs, type DistanceUnit } from './units';
 export type ViewColorMode = 'spectral' | 'sector' | 'faction' | 'security';
 
 const SECURITY_LEVELS: SecurityLevel[] = ['HiSec', 'LoSec', '0Sec'];
+const CLOUD_DENSITIES: Array<{ value: CloudDensity; label: string }> = [
+  { value: 'off', label: 'Off' },
+  { value: 'low', label: 'Low' },
+  { value: 'med', label: 'Med' },
+  { value: 'high', label: 'High' },
+];
 
 export interface RoutePlannerCallbacks {
   onRoutesChanged: (response: RouteSearchResponse) => void;
@@ -24,6 +31,7 @@ export interface RoutePlannerCallbacks {
   onUnitChange: (unit: DistanceUnit) => void;
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
+  onCloudDensityChange: (density: CloudDensity) => void;
   onViewModeChange: (
     mode: ViewColorMode,
     activeFilter: Set<string> | null
@@ -52,6 +60,10 @@ export class RoutePlannerUI {
     HTMLButtonElement
   >();
   private readonly unitButtons = new Map<DistanceUnit, HTMLButtonElement>();
+  private readonly cloudDensityButtons = new Map<
+    CloudDensity,
+    HTMLButtonElement
+  >();
   private readonly summaryEl: HTMLDivElement;
   private readonly routeListEl: HTMLDivElement;
   private readonly factionLegendEl: HTMLDivElement;
@@ -68,6 +80,7 @@ export class RoutePlannerUI {
   >();
 
   private unit: DistanceUnit = 'ly';
+  private cloudDensity: CloudDensity = 'high';
   private viewMode: ViewColorMode = 'spectral';
   private readonly selectedSectors = new Set<string>();
   private readonly selectedFactions = new Set<string>();
@@ -223,6 +236,32 @@ export class RoutePlannerUI {
       fullscreenStatus
     );
     this.settingsEl.appendChild(visualSettingsSection);
+
+    const cloudDensitySection = document.createElement('section');
+    cloudDensitySection.className = 'settings-section';
+    const cloudDensityTitle = document.createElement('div');
+    cloudDensityTitle.className = 'field-label';
+    cloudDensityTitle.textContent = 'CLOUD DENSITY';
+    const cloudDensityControls = document.createElement('div');
+    cloudDensityControls.className =
+      'settings-control-row settings-density-options';
+    for (const { value, label } of CLOUD_DENSITIES) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `chip-btn ${
+        value === this.cloudDensity ? 'active' : ''
+      }`;
+      button.textContent = label;
+      button.setAttribute(
+        'aria-pressed',
+        String(value === this.cloudDensity)
+      );
+      button.addEventListener('click', () => this.setCloudDensity(value));
+      this.cloudDensityButtons.set(value, button);
+      cloudDensityControls.appendChild(button);
+    }
+    cloudDensitySection.append(cloudDensityTitle, cloudDensityControls);
+    this.settingsEl.appendChild(cloudDensitySection);
 
     this.factionLegendEl = this.buildLegend(
       Array.from(this.graph.factions.values()).map((f) => ({
@@ -411,6 +450,17 @@ export class RoutePlannerUI {
   public setStart(starId: string): void {
     this.startSelect.value = starId;
     this.recompute();
+  }
+
+  private setCloudDensity(density: CloudDensity): void {
+    if (this.cloudDensity === density) return;
+    this.cloudDensity = density;
+    for (const [buttonDensity, button] of this.cloudDensityButtons) {
+      const isActive = buttonDensity === density;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    }
+    this.callbacks.onCloudDensityChange(density);
   }
 
   public setEnd(starId: string): void {

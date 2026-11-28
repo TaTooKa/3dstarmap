@@ -5,6 +5,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type {
+  CloudDensity,
   GraphEdge,
   JumpType,
   RouteResult,
@@ -30,6 +31,12 @@ const CLOUD_EDGE_SPACING = 0.075;
 const CLOUD_EDGE_SPREAD = 0.55;
 const CLOUD_PARTICLES_PER_EDGE_SAMPLE = 3;
 const CLOUD_MAX_PARTICLES_PER_EDGE = 64;
+const CLOUD_DENSITY_STRIDES: Record<CloudDensity, number> = {
+  off: 0,
+  low: 4,
+  med: 2,
+  high: 1,
+};
 
 type ConstellationInfo = { key: string; color: string };
 type GetConstellationInfo = (
@@ -212,6 +219,9 @@ export class JumpNetwork {
   }> = [];
   private readonly sectorState: ConstellationLayerState;
   private readonly factionState: ConstellationLayerState;
+  private sectorFilter: Set<string> | null = null;
+  private factionFilter: Set<string> | null = null;
+  private cloudDensity: CloudDensity = 'high';
 
   private readonly corridorMaterial: LineMaterial;
   private corridorMesh: LineSegments2 | null = null;
@@ -516,13 +526,21 @@ export class JumpNetwork {
       colors.push(color.r, color.g, color.b, color.r, color.g, color.b);
     }
 
-    for (const particle of state.cloudParticles) {
-      if (hasFilter && !activeFilter!.has(particle.key)) continue;
-      color.set(particle.color);
-      cloudPositions.push(particle.x, particle.y, particle.z);
-      cloudColors.push(color.r, color.g, color.b);
-      cloudSizes.push(particle.size);
-      cloudOpacities.push(particle.opacity);
+    const cloudStride = CLOUD_DENSITY_STRIDES[this.cloudDensity];
+    if (cloudStride > 0) {
+      for (
+        let index = 0;
+        index < state.cloudParticles.length;
+        index += cloudStride
+      ) {
+        const particle = state.cloudParticles[index];
+        if (hasFilter && !activeFilter!.has(particle.key)) continue;
+        color.set(particle.color);
+        cloudPositions.push(particle.x, particle.y, particle.z);
+        cloudColors.push(color.r, color.g, color.b);
+        cloudSizes.push(particle.size);
+        cloudOpacities.push(particle.opacity);
+      }
     }
 
     if (cloudPositions.length > 0) {
@@ -569,10 +587,19 @@ export class JumpNetwork {
     this.factionGroup.visible = mode === 'faction';
 
     if (mode === 'sector') {
-      this.rebuildConstellationMesh(this.sectorState, activeFilter ?? null);
+      this.sectorFilter = activeFilter ? new Set(activeFilter) : null;
+      this.rebuildConstellationMesh(this.sectorState, this.sectorFilter);
     } else if (mode === 'faction') {
-      this.rebuildConstellationMesh(this.factionState, activeFilter ?? null);
+      this.factionFilter = activeFilter ? new Set(activeFilter) : null;
+      this.rebuildConstellationMesh(this.factionState, this.factionFilter);
     }
+  }
+
+  public setCloudDensity(density: CloudDensity): void {
+    if (this.cloudDensity === density) return;
+    this.cloudDensity = density;
+    this.rebuildConstellationMesh(this.sectorState, this.sectorFilter);
+    this.rebuildConstellationMesh(this.factionState, this.factionFilter);
   }
 
   public setResolution(width: number, height: number): void {

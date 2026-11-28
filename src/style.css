@@ -118,6 +118,10 @@ body,
   flex: 1;
 }
 
+.settings-density-options .chip-btn {
+  flex: 1;
+}
+
 .panel-header {
   display: flex;
   align-items: flex-start;
