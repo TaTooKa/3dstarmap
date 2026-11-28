@@ -70,6 +70,8 @@ async function init() {
   inspector = new SystemInspector(uiOverlay, graph, {
     onSetStart: (id) => routePlanner.setStart(id),
     onSetEnd: (id) => routePlanner.setEnd(id),
+    onToggleSector: (id) => routePlanner.toggleSectorFilter(id),
+    onToggleFaction: (faction) => routePlanner.toggleFactionFilter(faction),
     onSelectNeighbor: (star) => {
       starField.setSelectedStar(star);
       inspector.setStar(star);

@@ -4,6 +4,8 @@ import { formatDistance, type DistanceUnit } from './units';
 export interface SystemInspectorCallbacks {
   onSetStart: (starId: string) => void;
   onSetEnd: (starId: string) => void;
+  onToggleSector: (sectorId: string) => void;
+  onToggleFaction: (faction: string) => void;
   onSelectNeighbor: (star: StarNode) => void;
   onClose: () => void;
 }
@@ -116,7 +118,14 @@ export class SystemInspector {
       )
     );
     if (star.sectorName) {
-      stats.appendChild(this.makeStat('Sector', star.sectorName));
+      const sectorId = star.sectorId;
+      stats.appendChild(
+        this.makeStat(
+          'Sector',
+          star.sectorName,
+          sectorId ? () => this.callbacks.onToggleSector(sectorId) : undefined
+        )
+      );
     }
     this.el.appendChild(stats);
 
@@ -128,10 +137,16 @@ export class SystemInspector {
       if (star.faction || star.lore?.techLevel) {
         const badges = document.createElement('div');
         badges.className = 'badge-row';
-        if (star.faction) {
-          const b = document.createElement('span');
-          b.className = 'badge badge-faction';
-          b.textContent = star.faction;
+        const faction = star.faction;
+        if (faction) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'badge badge-faction badge-button';
+          b.title = 'Toggle faction filter';
+          b.addEventListener('click', () =>
+            this.callbacks.onToggleFaction(faction)
+          );
+          b.textContent = faction;
           if (star.factionColor) {
             b.style.borderLeft = `3px solid ${star.factionColor}`;
           }
@@ -214,14 +229,28 @@ export class SystemInspector {
     this.el.appendChild(list);
   }
 
-  private makeStat(label: string, value: string): HTMLDivElement {
+  private makeStat(
+    label: string,
+    value: string,
+    onClick?: () => void
+  ): HTMLDivElement {
     const cell = document.createElement('div');
     cell.className = 'stat-cell';
     const k = document.createElement('div');
     k.className = 'stat-label';
     k.textContent = label;
-    const v = document.createElement('div');
-    v.className = 'stat-value';
+    let v: HTMLDivElement | HTMLButtonElement;
+    if (onClick) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'stat-value inspector-filter-button';
+      button.title = `Toggle ${label.toLowerCase()} filter`;
+      button.addEventListener('click', onClick);
+      v = button;
+    } else {
+      v = document.createElement('div');
+      v.className = 'stat-value';
+    }
     v.textContent = value;
     cell.append(k, v);
     return cell;

@@ -395,6 +395,24 @@ body,
   color: #f1f5f9;
 }
 
+.inspector-filter-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inspector-filter-button:hover {
+  color: #7dd3fc;
+  text-decoration: underline;
+}
+
 .lore-box {
   padding: 8px 10px;
   border-radius: 7px;
@@ -421,6 +439,17 @@ body,
 .badge-faction {
   background: rgba(56, 189, 248, 0.18);
   color: #7dd3fc;
+}
+
+.badge-button {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.badge-button:hover {
+  filter: brightness(1.25);
 }
 
 .badge-tl {

@@ -48,6 +48,14 @@ export class RoutePlannerUI {
   private readonly factionLegendEl: HTMLDivElement;
   private readonly sectorLegendEl: HTMLDivElement;
   private readonly calculatingEl: HTMLDivElement;
+  private readonly modeButtons = new Map<ViewColorMode, HTMLButtonElement>();
+  private readonly legendControls = new Map<
+    Set<string>,
+    {
+      allButton: HTMLButtonElement;
+      itemButtons: Map<string, HTMLButtonElement>;
+    }
+  >();
 
   private unit: DistanceUnit = 'ly';
   private viewMode: ViewColorMode = 'spectral';
@@ -264,6 +272,16 @@ export class RoutePlannerUI {
     this.recompute();
   }
 
+  public toggleSectorFilter(sectorId: string): void {
+    this.setViewMode('sector', false);
+    this.toggleLegendEntry(this.selectedSectors, sectorId);
+  }
+
+  public toggleFactionFilter(faction: string): void {
+    this.setViewMode('faction', false);
+    this.toggleLegendEntry(this.selectedFactions, faction);
+  }
+
   public clearRoute(): void {
     this.searchGeneration++;
     this.calculatingEl.classList.add('hidden');
@@ -472,25 +490,27 @@ export class RoutePlannerUI {
       { id: 'faction', label: 'Factions' },
     ];
 
-    const buttons: HTMLButtonElement[] = [];
     for (const m of modes) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `mode-btn ${m.id === 'spectral' ? 'active' : ''}`;
       btn.textContent = m.label;
-      btn.addEventListener('click', () => {
-        for (const b of buttons) b.classList.remove('active');
-        btn.classList.add('active');
-        this.viewMode = m.id;
-        this.sectorLegendEl.classList.toggle('hidden', m.id !== 'sector');
-        this.factionLegendEl.classList.toggle('hidden', m.id !== 'faction');
-        this.emitViewMode();
-      });
-      buttons.push(btn);
+      btn.addEventListener('click', () => this.setViewMode(m.id));
+      this.modeButtons.set(m.id, btn);
       bar.appendChild(btn);
     }
 
     return bar;
+  }
+
+  private setViewMode(mode: ViewColorMode, emit = true): void {
+    this.viewMode = mode;
+    for (const [buttonMode, button] of this.modeButtons) {
+      button.classList.toggle('active', buttonMode === mode);
+    }
+    this.sectorLegendEl.classList.toggle('hidden', mode !== 'sector');
+    this.factionLegendEl.classList.toggle('hidden', mode !== 'faction');
+    if (emit) this.emitViewMode();
   }
 
   private emitViewMode(): void {
@@ -522,27 +542,18 @@ export class RoutePlannerUI {
       return legend;
     }
 
-    const itemButtons: Array<{ key: string; btn: HTMLButtonElement }> = [];
+    const itemButtons = new Map<string, HTMLButtonElement>();
 
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
     allBtn.className = 'legend-item legend-all selected';
     allBtn.textContent = 'All';
 
-    const syncStyles = () => {
-      const hasSelection = selectedSet.size > 0;
-      allBtn.classList.toggle('selected', !hasSelection);
-      allBtn.classList.toggle('dimmed', hasSelection);
-      for (const { key, btn } of itemButtons) {
-        const isSel = selectedSet.has(key);
-        btn.classList.toggle('selected', isSel);
-        btn.classList.toggle('dimmed', hasSelection && !isSel);
-      }
-    };
+    this.legendControls.set(selectedSet, { allButton: allBtn, itemButtons });
 
     allBtn.addEventListener('click', () => {
       selectedSet.clear();
-      syncStyles();
+      this.syncLegendStyles(selectedSet);
       this.emitViewMode();
     });
     legend.appendChild(allBtn);
@@ -551,6 +562,7 @@ export class RoutePlannerUI {
       const item = document.createElement('button');
       item.type = 'button';
       item.className = 'legend-item';
+      item.dataset.legendKey = entry.key;
 
       const swatch = document.createElement('span');
       swatch.className = 'legend-swatch';
@@ -566,21 +578,39 @@ export class RoutePlannerUI {
 
       item.append(swatch, name, count);
 
-      item.addEventListener('click', () => {
-        if (selectedSet.has(entry.key)) {
-          selectedSet.delete(entry.key);
-        } else {
-          selectedSet.add(entry.key);
-        }
-        syncStyles();
-        this.emitViewMode();
-      });
+      item.addEventListener('click', () =>
+        this.toggleLegendEntry(selectedSet, entry.key)
+      );
 
-      itemButtons.push({ key: entry.key, btn: item });
+      itemButtons.set(entry.key, item);
       legend.appendChild(item);
     }
 
     return legend;
+  }
+
+  private toggleLegendEntry(selectedSet: Set<string>, key: string): void {
+    if (selectedSet.has(key)) {
+      selectedSet.delete(key);
+    } else {
+      selectedSet.add(key);
+    }
+    this.syncLegendStyles(selectedSet);
+    this.emitViewMode();
+  }
+
+  private syncLegendStyles(selectedSet: Set<string>): void {
+    const controls = this.legendControls.get(selectedSet);
+    if (!controls) return;
+
+    const hasSelection = selectedSet.size > 0;
+    controls.allButton.classList.toggle('selected', !hasSelection);
+    controls.allButton.classList.toggle('dimmed', hasSelection);
+    for (const [key, button] of controls.itemButtons) {
+      const isSelected = selectedSet.has(key);
+      button.classList.toggle('selected', isSelected);
+      button.classList.toggle('dimmed', hasSelection && !isSelected);
+    }
   }
 
   private makeToggleChip(
