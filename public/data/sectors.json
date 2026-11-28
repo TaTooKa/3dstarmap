@@ -56,7 +56,7 @@
     },
     {
       "id": "sector-1",
-      "name": "Zet Dor Sector",
+      "name": "Zeta Doradus Sector",
       "color": "#fc84ec",
       "hubId": "23638",
       "stars": [
@@ -233,7 +233,7 @@
     },
     {
       "id": "sector-7",
-      "name": "16Psi Cap Sector",
+      "name": "16 Psi Capricorni Sector",
       "color": "#fb783c",
       "hubId": "102154",
       "stars": [
@@ -277,7 +277,7 @@
     },
     {
       "id": "sector-9",
-      "name": "18    Sco Sector",
+      "name": "18 Scorpii Sector",
       "color": "#f33e59",
       "hubId": "79431",
       "stars": [
@@ -292,7 +292,7 @@
     },
     {
       "id": "sector-10",
-      "name": "24Iot Peg Sector",
+      "name": "24 Iota Pegasi Sector",
       "color": "#818cf8",
       "hubId": "108830",
       "stars": [
@@ -317,7 +317,7 @@
     },
     {
       "id": "sector-11",
-      "name": "Bet TrA Sector",
+      "name": "Beta Trianguli Australis Sector",
       "color": "#38bdf8",
       "hubId": "77716",
       "stars": [
@@ -338,7 +338,7 @@
     },
     {
       "id": "sector-12",
-      "name": "16Eta Lep Sector",
+      "name": "16 Eta Leporis Sector",
       "color": "#f33e59",
       "hubId": "28032",
       "stars": [
@@ -394,7 +394,7 @@
     },
     {
       "id": "sector-14",
-      "name": "3Eta Cep Sector",
+      "name": "3 Eta Cephei Sector",
       "color": "#fb783c",
       "hubId": "102091",
       "stars": [
@@ -463,7 +463,7 @@
     },
     {
       "id": "sector-17",
-      "name": "23The Boo Sector",
+      "name": "23 Theta Bootis Sector",
       "color": "#fc84ec",
       "hubId": "70274",
       "stars": [
@@ -519,7 +519,7 @@
     },
     {
       "id": "sector-18",
-      "name": "1Tau1Eri Sector",
+      "name": "1 Tau1 Eridani Sector",
       "color": "#fb783c",
       "hubId": "12810",
       "stars": [
@@ -610,7 +610,7 @@
     },
     {
       "id": "sector-21",
-      "name": "17Iot Psc Sector",
+      "name": "17 Iota Piscium Sector",
       "color": "#fc84ec",
       "hubId": "116405",
       "stars": [
@@ -633,7 +633,7 @@
     },
     {
       "id": "sector-22",
-      "name": "Bet Hyi Sector",
+      "name": "Beta Hydri Sector",
       "color": "#f33e59",
       "hubId": "2016",
       "stars": [
@@ -690,7 +690,7 @@
     },
     {
       "id": "sector-24",
-      "name": "43Bet Com Sector",
+      "name": "43 Beta Comae Berenices Sector",
       "color": "#fb783c",
       "hubId": "64189",
       "stars": [
@@ -938,7 +938,7 @@
     },
     {
       "id": "sector-31",
-      "name": "Del Pav Sector",
+      "name": "Delta Pavonis Sector",
       "color": "#fc84ec",
       "hubId": "98924",
       "stars": [
@@ -1174,7 +1174,7 @@
     },
     {
       "id": "sector-39",
-      "name": "85    Peg Sector",
+      "name": "85 Pegasi Sector",
       "color": "#fc84ec",
       "hubId": "171",
       "stars": [

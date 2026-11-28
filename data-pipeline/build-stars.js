@@ -3,6 +3,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'csv-parse';
+import { expandBayerDesignation } from './star-names.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RAW_DIR = path.join(__dirname, 'raw');
@@ -38,7 +39,7 @@ function resolveStarName(row) {
   const proper = row.proper?.trim();
   if (proper) return proper;
   const bf = row.bf?.trim();
-  if (bf) return bf;
+  if (bf) return expandBayerDesignation(bf);
   const gl = row.gl?.trim();
   if (gl) return gl;
   const hd = row.hd?.trim();
