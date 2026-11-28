@@ -33,7 +33,7 @@
     "Union of Progressive Peoples": {
       "color": "#f43d77",
       "description": "A coalition of socialist and communist states.",
-      "stars": ["113687", "108526", "106098", "99143", "82472", "99382", "442", "3820", "5632", "119334", "119276", "98924", "86722", "82473", "117960", "1240"]
+      "stars": ["113687", "108526", "106098", "99143", "82472", "99382", "442", "3820", "5632", "119334", "119276", "98924", "86722", "82473", "117960", "1240", "119513", "2016", "1595", "5485", "112869", "117460"]
     },
     "Ran Dominion": {
       "color": "#fa1f04",
@@ -64,8 +64,25 @@
       "displayName": "Alpha Centauri (Rigil Kentaurus)",
       "faction": "Terran Federation",
       "techLevel": "TL-5",
+      "security": "HiSec",
       "planets": ["Chiron", "Tartarus"],
       "notes": "Primary coreward naval shipyard and customs checkpoint."
+    },
+    "118541": {
+      "displayName": "Tanhauser Gate",
+      "faction": "Terran Federation",
+      "techLevel": "TL-4",
+      "security": "HiSec",
+      "planets": ["Tanhauser"],
+      "notes": "Military operations center."
+    },
+    "84147": {
+      "displayName": "Guniibuu (Ophiuchi)",
+      "faction": "Terran Federation",
+      "techLevel": "TL-4",
+      "security": "HiSec",
+      "planets": ["Ophiuchi Alpha, Ophiuchi Beta"],
+      "notes": "A triple star system harboring two of the most resource-rich and mercantile planetary systems."
     },
     "32263": {
       "displayName": "Sirius",
@@ -74,6 +91,14 @@
       "security": "HiSec",
       "planets": ["New Alexandria", "Canis Prime"],
       "notes": "Major commercial hub and capital of the Sirius Conglomerate."
+    },
+    "29222": {
+      "displayName": "Oberon",
+      "faction": "Sirius Conglomerate",
+      "techLevel": "TL-4",
+      "security": "HiSec",
+      "planets": ["Oberon Prime", "Oberon II"],
+      "notes": "A major industrial and mega-structure building center."
     },
     "87665": {
       "displayName": "Barnard's Star",
@@ -105,6 +130,29 @@
       "techLevel": "TL-4",
       "planets": ["Arcturus IV", "Beacon Station"],
       "notes": "Capital of the Arcturian Republic and frontier assembly."
+    },
+    "98924": {
+      "displayName": "Delta Pavonis",
+      "faction": "Union of Progressive Peoples",
+      "security": "HiSec",
+      "techLevel": "TL-4",
+      "planets": ["Pavonis Alpha", "Pavonis Beta"],
+      "notes": "Capital of the Union of Progressive Peoples and center of their political power."
+    },
+    "106098": {
+      "displayName": "Mao's Gateway",
+      "faction": "Union of Progressive Peoples",
+      "security": "LoSec",
+      "techLevel": "TL-4",
+      "notes": "One of the most important hubs to the systems of the Union of Progressive Peoples."
+    },
+    "5632": {
+      "displayName": "Tianmen Star",
+      "faction": "Union of Progressive Peoples",
+      "security": "LoSec",
+      "techLevel": "TL-4",
+      "planets": ["Tianmen Station"],
+      "notes": "One of the most active entrypoints to the Union of Progressive Peoples."
     }
   },
   "jumpOverrides": {
