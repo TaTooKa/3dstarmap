@@ -35,6 +35,7 @@ export class StarField {
 
   private readonly stars: StarNode[];
   private readonly visualMesh: THREE.InstancedMesh;
+  private readonly glowPoints: THREE.Points;
   private readonly dropLines: THREE.LineSegments;
   private readonly selectionRing: THREE.Mesh;
 
@@ -42,11 +43,11 @@ export class StarField {
     this.stars = stars;
     const count = stars.length;
 
-    const visualGeo = new THREE.SphereGeometry(0.11, 14, 14);
+    const visualGeo = new THREE.SphereGeometry(0.048, 14, 14);
     const visualMat = new THREE.MeshBasicMaterial({ toneMapped: false });
     this.visualMesh = new THREE.InstancedMesh(visualGeo, visualMat, count);
 
-    const hitGeo = new THREE.SphereGeometry(0.28, 8, 8);
+    const hitGeo = new THREE.SphereGeometry(0.26, 8, 8);
     const hitMat = new THREE.MeshBasicMaterial({
       colorWrite: false,
       depthWrite: false,
@@ -56,6 +57,9 @@ export class StarField {
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
     const dropPositions = new Float32Array(count * 6);
+    const glowPositions = new Float32Array(count * 3);
+    const glowColors = new Float32Array(count * 3);
+    const glowSizes = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
       const star = stars[i];
@@ -73,6 +77,15 @@ export class StarField {
       color.setHex(getSpectralColor(star.spect));
       this.visualMesh.setColorAt(i, color);
 
+      const pOffset = i * 3;
+      glowPositions[pOffset] = star.x;
+      glowPositions[pOffset + 1] = star.y;
+      glowPositions[pOffset + 2] = star.z;
+      glowColors[pOffset] = color.r;
+      glowColors[pOffset + 1] = color.g;
+      glowColors[pOffset + 2] = color.b;
+      glowSizes[i] = scale;
+
       const offset = i * 6;
       dropPositions[offset] = star.x;
       dropPositions[offset + 1] = star.y;
@@ -88,6 +101,50 @@ export class StarField {
     }
     this.hitMesh.instanceMatrix.needsUpdate = true;
 
+    const glowGeo = new THREE.BufferGeometry();
+    glowGeo.setAttribute(
+      'position',
+      new THREE.BufferAttribute(glowPositions, 3)
+    );
+    glowGeo.setAttribute('color', new THREE.BufferAttribute(glowColors, 3));
+    glowGeo.setAttribute('aSize', new THREE.BufferAttribute(glowSizes, 1));
+
+    const glowMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: `
+        uniform float uPixelRatio;
+        attribute float aSize;
+        attribute vec3 color;
+        varying vec3 vColor;
+        void main() {
+          vColor = color;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = clamp(
+            aSize * (560.0 * uPixelRatio / max(1.0, -mvPosition.z)),
+            10.0,
+            180.0
+          );
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          float dist = length(uv) * 2.0;
+          if (dist > 1.0) discard;
+          float glow = pow(1.0 - dist, 2.4) * 0.95;
+          gl_FragColor = vec4(vColor, glow);
+        }
+      `,
+    });
+    this.glowPoints = new THREE.Points(glowGeo, glowMat);
+
     const dropGeo = new THREE.BufferGeometry();
     dropGeo.setAttribute(
       'position',
@@ -101,7 +158,7 @@ export class StarField {
     });
     this.dropLines = new THREE.LineSegments(dropGeo, dropMat);
 
-    const ringGeo = new THREE.RingGeometry(0.24, 0.31, 32);
+    const ringGeo = new THREE.RingGeometry(0.18, 0.24, 32);
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       side: THREE.DoubleSide,
@@ -112,7 +169,13 @@ export class StarField {
     this.selectionRing = new THREE.Mesh(ringGeo, ringMat);
     this.selectionRing.visible = false;
 
-    this.group.add(this.dropLines, this.visualMesh, this.hitMesh, this.selectionRing);
+    this.group.add(
+      this.dropLines,
+      this.glowPoints,
+      this.visualMesh,
+      this.hitMesh,
+      this.selectionRing
+    );
   }
 
   public getStarAtInstance(instanceId: number): StarNode | undefined {
