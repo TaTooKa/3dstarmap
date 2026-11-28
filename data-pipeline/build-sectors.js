@@ -12,17 +12,11 @@ const TARGET_SECTORS = countArg ? Number(countArg.split('=')[1]) : 45;
 
 const SECTOR_PALETTE = [
   '#38bdf8',
-  '#c084fc',
+  '#fc84ec',
   '#fbbf24',
-  '#34d399',
-  '#fb7185',
-  '#60a5fa',
-  '#f472b6',
-  '#a78bfa',
-  '#2dd4bf',
-  '#facc15',
-  '#fb923c',
+  '#f33e59',
   '#818cf8',
+  '#fb783c',
 ];
 
 function distSq(a, b) {
@@ -101,6 +95,42 @@ function selectSeedsFarthestPoint(stars, count) {
   return seeds;
 }
 
+function assignSpatiallyBalancedColors(seeds, stars) {
+  const colorIdx = new Int32Array(seeds.length).fill(-1);
+  const colorCounts = new Array(SECTOR_PALETTE.length).fill(0);
+
+  for (let sectorIdx = 0; sectorIdx < seeds.length; sectorIdx++) {
+    const minCount = Math.min(...colorCounts);
+    const star = stars[seeds[sectorIdx]];
+    let bestColor = -1;
+    let bestDistance = -1;
+
+    for (let color = 0; color < SECTOR_PALETTE.length; color++) {
+      if (colorCounts[color] !== minCount) continue;
+
+      let nearestSameColor = Infinity;
+      for (let previous = 0; previous < sectorIdx; previous++) {
+        if (colorIdx[previous] !== color) continue;
+        const previousStar = stars[seeds[previous]];
+        nearestSameColor = Math.min(
+          nearestSameColor,
+          distSq(star, previousStar)
+        );
+      }
+
+      if (nearestSameColor > bestDistance) {
+        bestColor = color;
+        bestDistance = nearestSameColor;
+      }
+    }
+
+    colorIdx[sectorIdx] = bestColor;
+    colorCounts[bestColor]++;
+  }
+
+  return colorIdx;
+}
+
 function main() {
   if (!fs.existsSync(STARS_FILE) || !fs.existsSync(JUMPS_FILE)) {
     throw new Error('Missing stars.json or jump-lines.json. Run build-stars & build-jumps first.');
@@ -120,6 +150,7 @@ function main() {
   }
 
   const seeds = selectSeedsFarthestPoint(stars, TARGET_SECTORS);
+  const colorIdx = assignSpatiallyBalancedColors(seeds, stars);
   const owner = new Int32Array(stars.length).fill(-1);
   const bestDist = new Float64Array(stars.length).fill(Infinity);
   const heap = new MinHeap();
@@ -151,40 +182,6 @@ function main() {
   for (let i = 0; i < stars.length; i++) {
     const sec = owner[i];
     if (sec >= 0) sectorStars[sec].push(stars[i]);
-  }
-
-  // Build sector adjacency for greedy graph coloring
-  const sectorAdj = Array.from({ length: seeds.length }, () => new Set());
-  for (const e of edges) {
-    const u = indexById.get(e.from);
-    const v = indexById.get(e.to);
-    if (u === undefined || v === undefined) continue;
-    const su = owner[u];
-    const sv = owner[v];
-    if (su >= 0 && sv >= 0 && su !== sv) {
-      sectorAdj[su].add(sv);
-      sectorAdj[sv].add(su);
-    }
-  }
-
-  const colorIdx = new Int32Array(seeds.length).fill(-1);
-  const order = Array.from({ length: seeds.length }, (_, i) => i).sort(
-    (a, b) => sectorAdj[b].size - sectorAdj[a].size
-  );
-
-  for (const s of order) {
-    const used = new Set();
-    for (const nbr of sectorAdj[s]) {
-      if (colorIdx[nbr] >= 0) used.add(colorIdx[nbr]);
-    }
-    let chosen = 0;
-    while (used.has(chosen) && chosen < SECTOR_PALETTE.length - 1) {
-      chosen++;
-    }
-    if (used.has(chosen)) {
-      chosen = s % SECTOR_PALETTE.length;
-    }
-    colorIdx[s] = chosen;
   }
 
   const sectors = sectorStars.map((members, sIdx) => {

@@ -57,7 +57,7 @@
     {
       "id": "sector-1",
       "name": "Zet Dor Sector",
-      "color": "#c084fc",
+      "color": "#fc84ec",
       "hubId": "23638",
       "stars": [
         "118084",
@@ -92,7 +92,7 @@
     {
       "id": "sector-2",
       "name": "Gl 116 Sector",
-      "color": "#c084fc",
+      "color": "#fbbf24",
       "hubId": "13341",
       "stars": [
         "12066",
@@ -104,7 +104,7 @@
     {
       "id": "sector-3",
       "name": "Gl 738A Sector",
-      "color": "#c084fc",
+      "color": "#f33e59",
       "hubId": "92725",
       "stars": [
         "88694",
@@ -135,7 +135,7 @@
     {
       "id": "sector-4",
       "name": "Porrima Sector",
-      "color": "#c084fc",
+      "color": "#818cf8",
       "hubId": "61748",
       "stars": [
         "62491",
@@ -158,7 +158,7 @@
     {
       "id": "sector-5",
       "name": "Gl 282A Sector",
-      "color": "#38bdf8",
+      "color": "#fb783c",
       "hubId": "37243",
       "stars": [
         "118652",
@@ -183,7 +183,7 @@
     {
       "id": "sector-6",
       "name": "Talitha Sector",
-      "color": "#c084fc",
+      "color": "#fc84ec",
       "hubId": "44000",
       "stars": [
         "118311",
@@ -234,7 +234,7 @@
     {
       "id": "sector-7",
       "name": "16Psi Cap Sector",
-      "color": "#c084fc",
+      "color": "#fb783c",
       "hubId": "102154",
       "stars": [
         "97633",
@@ -248,7 +248,7 @@
     {
       "id": "sector-8",
       "name": "Muphrid Sector",
-      "color": "#38bdf8",
+      "color": "#fbbf24",
       "hubId": "67711",
       "stars": [
         "64592",
@@ -278,7 +278,7 @@
     {
       "id": "sector-9",
       "name": "18    Sco Sector",
-      "color": "#38bdf8",
+      "color": "#f33e59",
       "hubId": "79431",
       "stars": [
         "76665",
@@ -293,7 +293,7 @@
     {
       "id": "sector-10",
       "name": "24Iot Peg Sector",
-      "color": "#38bdf8",
+      "color": "#818cf8",
       "hubId": "108830",
       "stars": [
         "109209",
@@ -339,7 +339,7 @@
     {
       "id": "sector-12",
       "name": "16Eta Lep Sector",
-      "color": "#c084fc",
+      "color": "#f33e59",
       "hubId": "28032",
       "stars": [
         "19799",
@@ -372,7 +372,7 @@
     {
       "id": "sector-13",
       "name": "Gl 42 Sector",
-      "color": "#c084fc",
+      "color": "#fbbf24",
       "hubId": "4139",
       "stars": [
         "118009",
@@ -395,7 +395,7 @@
     {
       "id": "sector-14",
       "name": "3Eta Cep Sector",
-      "color": "#38bdf8",
+      "color": "#fb783c",
       "hubId": "102091",
       "stars": [
         "117957",
@@ -430,7 +430,7 @@
     {
       "id": "sector-16",
       "name": "Denebola Sector",
-      "color": "#38bdf8",
+      "color": "#818cf8",
       "hubId": "57459",
       "stars": [
         "118777",
@@ -464,7 +464,7 @@
     {
       "id": "sector-17",
       "name": "23The Boo Sector",
-      "color": "#38bdf8",
+      "color": "#fc84ec",
       "hubId": "70274",
       "stars": [
         "80105",
@@ -520,7 +520,7 @@
     {
       "id": "sector-18",
       "name": "1Tau1Eri Sector",
-      "color": "#38bdf8",
+      "color": "#fb783c",
       "hubId": "12810",
       "stars": [
         "9702",
@@ -539,7 +539,7 @@
     {
       "id": "sector-19",
       "name": "Gl 722 Sector",
-      "color": "#38bdf8",
+      "color": "#fbbf24",
       "hubId": "91156",
       "stars": [
         "91147",
@@ -553,7 +553,7 @@
     {
       "id": "sector-20",
       "name": "Capella Sector",
-      "color": "#c084fc",
+      "color": "#818cf8",
       "hubId": "24549",
       "stars": [
         "29204",
@@ -611,7 +611,7 @@
     {
       "id": "sector-21",
       "name": "17Iot Psc Sector",
-      "color": "#38bdf8",
+      "color": "#fc84ec",
       "hubId": "116405",
       "stars": [
         "117964",
@@ -634,7 +634,7 @@
     {
       "id": "sector-22",
       "name": "Bet Hyi Sector",
-      "color": "#38bdf8",
+      "color": "#f33e59",
       "hubId": "2016",
       "stars": [
         "119513",
@@ -691,7 +691,7 @@
     {
       "id": "sector-24",
       "name": "43Bet Com Sector",
-      "color": "#fbbf24",
+      "color": "#fb783c",
       "hubId": "64189",
       "stars": [
         "118830",
@@ -733,7 +733,7 @@
     {
       "id": "sector-25",
       "name": "Vega Sector",
-      "color": "#c084fc",
+      "color": "#818cf8",
       "hubId": "90979",
       "stars": [
         "88327",
@@ -797,7 +797,7 @@
     {
       "id": "sector-26",
       "name": "Fomalhaut Sector",
-      "color": "#c084fc",
+      "color": "#f33e59",
       "hubId": "113008",
       "stars": [
         "3820",
@@ -837,7 +837,7 @@
     {
       "id": "sector-27",
       "name": "Hoerikwaggo Sector",
-      "color": "#38bdf8",
+      "color": "#fbbf24",
       "hubId": "29198",
       "stars": [
         "118704",
@@ -857,7 +857,7 @@
     {
       "id": "sector-28",
       "name": "HIP 48336 Sector",
-      "color": "#fbbf24",
+      "color": "#fc84ec",
       "hubId": "48199",
       "stars": [
         "118721",
@@ -918,7 +918,7 @@
     {
       "id": "sector-30",
       "name": "Gl 521.1 Sector",
-      "color": "#c084fc",
+      "color": "#38bdf8",
       "hubId": "66465",
       "stars": [
         "65508",
@@ -939,7 +939,7 @@
     {
       "id": "sector-31",
       "name": "Del Pav Sector",
-      "color": "#fbbf24",
+      "color": "#fc84ec",
       "hubId": "98924",
       "stars": [
         "82472",
@@ -976,7 +976,7 @@
     {
       "id": "sector-32",
       "name": "Rana Sector",
-      "color": "#fbbf24",
+      "color": "#f33e59",
       "hubId": "17336",
       "stars": [
         "12082",
@@ -1034,7 +1034,7 @@
     {
       "id": "sector-33",
       "name": "Gl 302 Sector",
-      "color": "#38bdf8",
+      "color": "#818cf8",
       "hubId": "40578",
       "stars": [
         "118572",
@@ -1062,7 +1062,7 @@
     {
       "id": "sector-34",
       "name": "Gl 309 Sector",
-      "color": "#c084fc",
+      "color": "#fbbf24",
       "hubId": "41807",
       "stars": [
         "118496",
@@ -1078,7 +1078,7 @@
     {
       "id": "sector-35",
       "name": "Gl 542 Sector",
-      "color": "#c084fc",
+      "color": "#fb783c",
       "hubId": "69749",
       "stars": [
         "69232",
@@ -1128,7 +1128,7 @@
     {
       "id": "sector-37",
       "name": "Rasalhague Sector",
-      "color": "#fbbf24",
+      "color": "#38bdf8",
       "hubId": "85769",
       "stars": [
         "81753",
@@ -1155,7 +1155,7 @@
     {
       "id": "sector-38",
       "name": "Gl 442A Sector",
-      "color": "#38bdf8",
+      "color": "#f33e59",
       "hubId": "57270",
       "stars": [
         "118835",
@@ -1175,7 +1175,7 @@
     {
       "id": "sector-39",
       "name": "85    Peg Sector",
-      "color": "#c084fc",
+      "color": "#fc84ec",
       "hubId": "171",
       "stars": [
         "171",
@@ -1192,7 +1192,7 @@
     {
       "id": "sector-40",
       "name": "Achird Sector",
-      "color": "#fbbf24",
+      "color": "#fb783c",
       "hubId": "3814",
       "stars": [
         "119585",
@@ -1230,7 +1230,7 @@
     {
       "id": "sector-41",
       "name": "Gl 707 Sector",
-      "color": "#c084fc",
+      "color": "#818cf8",
       "hubId": "88934",
       "stars": [
         "88934",
@@ -1244,7 +1244,7 @@
     {
       "id": "sector-42",
       "name": "Arcturus Sector",
-      "color": "#c084fc",
+      "color": "#fc84ec",
       "hubId": "69451",
       "stars": [
         "72717",
@@ -1288,7 +1288,7 @@
     {
       "id": "sector-44",
       "name": "Gl 620.1A Sector",
-      "color": "#c084fc",
+      "color": "#fbbf24",
       "hubId": "80095",
       "stars": [
         "119030",

@@ -17,6 +17,7 @@ node build-stars.js
 node build-jumps.js
 ```
 This outputs `public/data/stars.json` and `public/data/jump-lines.json`. You only need to re-run `build-stars.js` if you change the sector radius, and `build-jumps.js` if you want to regenerate base jump lines.
+Regional sectors use six non-green colors, balanced across farthest-point seeds and spaced apart in the bubble.
 
 ### System Security
 Systems default to `LoSec` if they belong to a faction, otherwise `0Sec`. Override a system in the `systems` object in `public/data/campaign-lore.json` by star ID:
