@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildSectorGraph } from './GraphBuilder';
-import { collectCorridorEdgeIds, findAllRoutes } from './RouteFinder';
+import { collectCorridorEdgeDirections, findAllRoutes } from './RouteFinder';
 import type { CampaignLore, JumpLinesDataset, StarsDataset } from './types';
 
 function makeTestGraph(lore: CampaignLore = {}) {
@@ -21,7 +21,7 @@ function makeTestGraph(lore: CampaignLore = {}) {
     meta: { algorithm: 'mst+gabriel', unit: 'parsecs', edgeCount: 4 },
     edges: [
       { from: 'A', to: 'B', dist: 1 },
-      { from: 'B', to: 'C', dist: 1 },
+      { from: 'C', to: 'B', dist: 1 },
       { from: 'A', to: 'D', dist: 2.2361 },
       { from: 'D', to: 'C', dist: 2.2361 },
     ],
@@ -47,8 +47,9 @@ describe('RouteFinder', () => {
       ['A', 'D', 'C'],
     ]);
 
-    const corridor = collectCorridorEdgeIds(res.routes);
+    const corridor = collectCorridorEdgeDirections(res.routes);
     expect(corridor.size).toBe(5);
+    expect(corridor.get('B::C')).toEqual({ from: 'B', to: 'C' });
   });
 
   it('returns empty routes and null minHops when destination is unreachable', () => {

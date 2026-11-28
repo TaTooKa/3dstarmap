@@ -22,6 +22,7 @@ const JUMP_LINE_COLOR = 0x22c55e;
 const HIGHLIGHTED_ROUTE_COLOR = 0x86efac;
 const ROUTE_DASH_SIZE = 0.06;
 const ROUTE_GAP_SIZE = 0.04;
+const ROUTE_DASH_SPEED = 0.08;
 const ROUTE_PULSE_PERIOD_SECONDS = 1.0;
 const CLOUD_PARTICLES_PER_STAR = 1;
 const CLOUD_STAR_SPREAD = 0.2;
@@ -198,7 +199,6 @@ export class JumpNetwork {
   public readonly group = new THREE.Group();
 
   private readonly graph: StarSectorGraph;
-  private readonly edgesById = new Map<string, GraphEdge>();
   private readonly typeGroup = new THREE.Group();
   private readonly sectorGroup = new THREE.Group();
   private readonly factionGroup = new THREE.Group();
@@ -225,9 +225,6 @@ export class JumpNetwork {
 
   constructor(graph: StarSectorGraph) {
     this.graph = graph;
-    for (const edge of graph.edges) {
-      this.edgesById.set(edge.id, edge);
-    }
 
     this.buildBaseLayers();
     this.sectorState = this.createConstellationState(
@@ -595,9 +592,18 @@ export class JumpNetwork {
     this.corridorGlowMaterial.opacity = 0.08 + pulse * 0.22;
     this.activeRouteMaterial.opacity = 0.72 + pulse * 0.26;
     this.activeRouteGlowMaterial.opacity = 0.35 + pulse * 0.45;
+
+    const dashCycle = ROUTE_DASH_SIZE + ROUTE_GAP_SIZE;
+    const dashOffset = -((timeSeconds * ROUTE_DASH_SPEED) % dashCycle);
+    this.corridorMaterial.dashOffset = dashOffset;
+    this.corridorGlowMaterial.dashOffset = dashOffset;
+    this.activeRouteMaterial.dashOffset = dashOffset;
+    this.activeRouteGlowMaterial.dashOffset = dashOffset;
   }
 
-  public highlightCorridor(edgeIds: Set<string> | null): void {
+  public highlightCorridor(
+    edgeDirections: Map<string, { from: string; to: string }> | null
+  ): void {
     if (this.corridorGlowMesh) {
       this.group.remove(this.corridorGlowMesh);
       this.corridorGlowMesh = null;
@@ -608,7 +614,7 @@ export class JumpNetwork {
       this.corridorMesh = null;
     }
 
-    const hasCorridor = Boolean(edgeIds && edgeIds.size > 0);
+    const hasCorridor = Boolean(edgeDirections && edgeDirections.size > 0);
     for (const layer of this.typeLayers) {
       layer.material.opacity = hasCorridor ? 0.12 : layer.baseOpacity;
     }
@@ -618,14 +624,12 @@ export class JumpNetwork {
     this.sectorState.material.opacity = hasCorridor ? 0.35 : 0.92;
     this.factionState.material.opacity = hasCorridor ? 0.35 : 0.92;
 
-    if (!edgeIds || edgeIds.size === 0) return;
+    if (!edgeDirections || edgeDirections.size === 0) return;
 
     const positions: number[] = [];
-    for (const id of edgeIds) {
-      const edge = this.edgesById.get(id);
-      if (!edge) continue;
-      const a = this.graph.starsById.get(edge.from);
-      const b = this.graph.starsById.get(edge.to);
+    for (const { from, to } of edgeDirections.values()) {
+      const a = this.graph.starsById.get(from);
+      const b = this.graph.starsById.get(to);
       if (!a || !b) continue;
       positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
     }

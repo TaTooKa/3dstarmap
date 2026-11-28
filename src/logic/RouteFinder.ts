@@ -209,14 +209,20 @@ export function findAllRoutes(
 }
 
 /**
- * Deduplicates all edge IDs across a set of routes for corridor highlighting.
+ * Deduplicates corridor edges while preserving their start-to-destination direction.
  */
-export function collectCorridorEdgeIds(routes: RouteResult[]): Set<string> {
-  const edgeIds = new Set<string>();
+export function collectCorridorEdgeDirections(
+  routes: RouteResult[]
+): Map<string, { from: string; to: string }> {
+  const directions = new Map<string, { from: string; to: string }>();
   for (const route of routes) {
-    for (const edge of route.edges) {
-      edgeIds.add(edge.id);
-    }
+    route.edges.forEach((edge, index) => {
+      const from = route.starIds[index];
+      const to = route.starIds[index + 1];
+      if (from && to && !directions.has(edge.id)) {
+        directions.set(edge.id, { from, to });
+      }
+    });
   }
-  return edgeIds;
+  return directions;
 }

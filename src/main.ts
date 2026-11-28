@@ -1,7 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { buildSectorGraph } from './logic/GraphBuilder';
-import { collectCorridorEdgeIds } from './logic/RouteFinder';
+import { collectCorridorEdgeDirections } from './logic/RouteFinder';
 import type {
   CampaignLore,
   JumpLinesDataset,
@@ -84,7 +84,7 @@ async function init() {
 
   routePlanner = new RoutePlannerUI(uiOverlay, graph, {
     onRoutesChanged: (response) => {
-      const corridor = collectCorridorEdgeIds(response.routes);
+      const corridor = collectCorridorEdgeDirections(response.routes);
       jumpNetwork.highlightCorridor(corridor.size > 0 ? corridor : null);
       jumpNetwork.highlightRoute(null);
     },
