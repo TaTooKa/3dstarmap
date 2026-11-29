@@ -59,6 +59,7 @@ async function init() {
     },
     onStarSelect: (star) => {
       inspector.setStar(star);
+      jumpNetwork.highlightStarNeighbors(star);
       if (star) {
         sceneManager.flyTo(new THREE.Vector3(star.x, star.y, star.z));
       }
@@ -77,11 +78,13 @@ async function init() {
     onToggleFaction: (faction) => routePlanner.toggleFactionFilter(faction),
     onSelectNeighbor: (star) => {
       starField.setSelectedStar(star);
+      jumpNetwork.highlightStarNeighbors(star);
       inspector.setStar(star);
       sceneManager.flyTo(new THREE.Vector3(star.x, star.y, star.z));
     },
     onClose: () => {
       starField.setSelectedStar(null);
+      jumpNetwork.highlightStarNeighbors(null);
     },
   });
 

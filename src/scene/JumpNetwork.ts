@@ -21,6 +21,7 @@ interface BaseStyleConfig {
 
 const JUMP_LINE_COLOR = 0x22c55e;
 const HIGHLIGHTED_ROUTE_COLOR = 0x86efac;
+const SELECTED_NEIGHBOR_COLOR = 0xff4fa3;
 const ROUTE_DASH_SIZE = 0.06;
 const ROUTE_GAP_SIZE = 0.04;
 const ROUTE_DASH_SPEED = 0.08;
@@ -237,6 +238,8 @@ export class JumpNetwork {
   private activeRouteMesh: Line2 | null = null;
   private readonly activeRouteGlowMaterial: LineMaterial;
   private activeRouteGlowMesh: Line2 | null = null;
+  private readonly selectedNeighborMaterial: LineMaterial;
+  private selectedNeighborMesh: LineSegments2 | null = null;
 
   constructor(graph: StarSectorGraph) {
     this.graph = graph;
@@ -296,6 +299,18 @@ export class JumpNetwork {
       8,
       0.09
     );
+
+    this.selectedNeighborMaterial = new LineMaterial({
+      color: SELECTED_NEIGHBOR_COLOR,
+      linewidth: 2.6,
+      transparent: true,
+      opacity: 0.98,
+      dashed: true,
+      dashSize: ROUTE_DASH_SIZE,
+      gapSize: ROUTE_GAP_SIZE,
+      depthWrite: false,
+      resolution: new THREE.Vector2(window.innerWidth, window.innerHeight),
+    });
   }
 
   private buildBaseLayers(): void {
@@ -612,6 +627,7 @@ export class JumpNetwork {
     this.corridorGlowMaterial.resolution.set(width, height);
     this.activeRouteMaterial.resolution.set(width, height);
     this.activeRouteGlowMaterial.resolution.set(width, height);
+    this.selectedNeighborMaterial.resolution.set(width, height);
     this.sectorState.material.resolution.set(width, height);
     this.factionState.material.resolution.set(width, height);
   }
@@ -631,6 +647,7 @@ export class JumpNetwork {
     this.corridorGlowMaterial.dashOffset = dashOffset;
     this.activeRouteMaterial.dashOffset = dashOffset;
     this.activeRouteGlowMaterial.dashOffset = dashOffset;
+    this.selectedNeighborMaterial.dashOffset = dashOffset;
   }
 
   public highlightCorridor(
@@ -680,6 +697,40 @@ export class JumpNetwork {
     const mesh = new LineSegments2(geometry, this.corridorMaterial);
     mesh.renderOrder = 2;
     this.corridorMesh = mesh;
+    this.group.add(mesh);
+  }
+
+  public highlightStarNeighbors(star: StarNode | null): void {
+    if (this.selectedNeighborMesh) {
+      this.group.remove(this.selectedNeighborMesh);
+      this.selectedNeighborMesh.geometry.dispose();
+      this.selectedNeighborMesh = null;
+    }
+
+    if (!star) return;
+
+    const positions: number[] = [];
+    for (const { to } of this.graph.adjacency.get(star.id) ?? []) {
+      const neighbor = this.graph.starsById.get(to);
+      if (!neighbor) continue;
+      positions.push(
+        star.x,
+        star.y,
+        star.z,
+        neighbor.x,
+        neighbor.y,
+        neighbor.z
+      );
+    }
+    if (positions.length === 0) return;
+
+    const geometry = new LineSegmentsGeometry();
+    geometry.setPositions(positions);
+
+    const mesh = new LineSegments2(geometry, this.selectedNeighborMaterial);
+    mesh.computeLineDistances();
+    mesh.renderOrder = 4;
+    this.selectedNeighborMesh = mesh;
     this.group.add(mesh);
   }
 
