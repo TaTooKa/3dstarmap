@@ -119,6 +119,7 @@
     "118720": {"displayName": "Wolf"},
     "57375": {"displayName": "Ross"},
     "53879": {"displayName": "Lalande"},
+    "119144": {"displayName": "Silmar"},
     "84147": {
       "displayName": "Guniibuu (Ophiuchi)",
       "faction": "Terran Federation",
@@ -127,6 +128,7 @@
       "planets": ["Ophiuchi Alpha, Ophiuchi Beta"],
       "notes": "A triple star system harboring two of the most resource-rich and mercantile planetary systems."
     },
+    "84220": {"displayName": "Guniibuu C"},
     "32263": {
       "displayName": "Sirius",
       "faction": "Sirius Conglomerate",
@@ -215,15 +217,23 @@
   },
   "jumpOverrides": {
     "remove": [
-      ["0", "87665"]
+      ["0", "118988"]
     ],
     "add": [
       {
         "from": "0",
         "to": "32263",
         "type": "standard",
-        "label": "Sirius Reliquary Gate"
-      }
+        "label": "Sirius Gate"
+      },
+      {"from": "92115", "to": "71456", "type": "standard"},
+      {"from": "71456", "to": "118720", "type": "standard"},
+      {"from": "0", "to": "53879", "type": "standard"},
+      {"from": "92115", "to": "80579", "type": "standard"},
+      {"from": "87665", "to": "88327", "type": "standard"},
+      {"from": "97338", "to": "119312", "type": "standard"},
+      {"from": "87665", "to": "103879", "type": "standard"},
+      {"from": "84147", "to": "119112", "type": "standard"}
     ],
     "modify": [
       {
