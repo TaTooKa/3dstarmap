@@ -35,7 +35,7 @@ describe('GraphBuilder', () => {
   it('merges stars, jump lines, and campaign lore overrides', () => {
     const lore: CampaignLore = {
       factions: {
-        Directorate: { color: '#38bdf8', labelStarId: '0' },
+        Directorate: { color: '#38bdf8' },
       },
       systems: {
         '0': { displayName: 'Terra (Sol)', faction: 'Directorate' },
@@ -61,8 +61,6 @@ describe('GraphBuilder', () => {
 
     expect(graph.starsById.get('0')?.displayName).toBe('Terra (Sol)');
     expect(graph.starsById.get('1')?.displayName).toBe('Alpha');
-    expect(graph.factions.get('Directorate')?.labelStarId).toBe('0');
-
     // Edge 1::2 was removed, 0::3 was added -> 3 total edges
     expect(graph.edges).toHaveLength(3);
     expect(

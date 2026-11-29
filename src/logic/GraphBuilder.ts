@@ -78,7 +78,6 @@ export function buildSectorGraph(
       name,
       color,
       description: cfg?.description,
-      labelStarId: cfg?.labelStarId,
       starCount: 0,
     };
     factions.set(name, info);

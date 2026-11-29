@@ -6,7 +6,8 @@ export type MapLabelMode = 'sector' | 'faction' | null;
 interface MapLabel {
   key: string;
   kind: Exclude<MapLabelMode, null>;
-  position: THREE.Vector3;
+  members: StarNode[];
+  screenPosition: { x: number; y: number } | null;
   element: HTMLDivElement;
 }
 
@@ -17,36 +18,18 @@ interface ProjectedLabel {
   depth: number;
 }
 
-function findLabelAnchor(
-  members: StarNode[],
-  preferredStarId?: string
-): THREE.Vector3 | null {
-  const preferred = members.find((star) => star.id === preferredStarId);
-  if (preferred) return new THREE.Vector3(preferred.x, preferred.y, preferred.z);
-  if (members.length === 0) return null;
-
-  const center = new THREE.Vector3();
-  for (const star of members) {
-    center.x += star.x;
-    center.y += star.y;
-    center.z += star.z;
-  }
-  center.divideScalar(members.length);
-
-  let closestStar = members[0];
-  let closestDistance = Infinity;
-  for (const star of members) {
-    const distance = center.distanceToSquared(
-      new THREE.Vector3(star.x, star.y, star.z)
-    );
-    if (distance < closestDistance) {
-      closestStar = star;
-      closestDistance = distance;
-    }
-  }
-
-  return new THREE.Vector3(closestStar.x, closestStar.y, closestStar.z);
+function isInView(position: THREE.Vector3): boolean {
+  return (
+    position.z >= -1 &&
+    position.z <= 1 &&
+    position.x >= -1 &&
+    position.x <= 1 &&
+    position.y >= -1 &&
+    position.y <= 1
+  );
 }
+
+const LABEL_SMOOTHING_MS = 100;
 
 export class MapLabels {
   private readonly overlay: HTMLElement;
@@ -55,6 +38,7 @@ export class MapLabels {
   private readonly labels: MapLabel[] = [];
   private mode: MapLabelMode = null;
   private activeFilter: Set<string> | null = null;
+  private lastUpdateTime: number | null = null;
 
   constructor(
     container: HTMLElement,
@@ -71,22 +55,20 @@ export class MapLabels {
     const stars = Array.from(graph.starsById.values());
     for (const sector of graph.sectors.values()) {
       const members = stars.filter((star) => star.sectorId === sector.id);
-      const position = findLabelAnchor(members, sector.hubId);
-      if (position) {
-        this.addLabel('sector', sector.id, sector.name, sector.color, position);
+      if (members.length > 0) {
+        this.addLabel('sector', sector.id, sector.name, sector.color, members);
       }
     }
 
     for (const faction of graph.factions.values()) {
       const members = stars.filter((star) => star.faction === faction.name);
-      const position = findLabelAnchor(members, faction.labelStarId);
-      if (position) {
+      if (members.length > 0) {
         this.addLabel(
           'faction',
           faction.name,
           faction.name,
           faction.color,
-          position
+          members
         );
       }
     }
@@ -102,6 +84,7 @@ export class MapLabels {
       const visible =
         label.kind === mode &&
         (!activeFilter || activeFilter.has(label.key));
+      label.screenPosition = null;
       label.element.classList.toggle('hidden', !visible);
     }
   }
@@ -113,6 +96,11 @@ export class MapLabels {
     const viewportBounds = this.viewport.getBoundingClientRect();
     const layerBounds = this.layer.getBoundingClientRect();
     if (viewportBounds.width <= 0 || viewportBounds.height <= 0) return;
+    const now = performance.now();
+    const deltaTime =
+      this.lastUpdateTime === null ? 0 : Math.max(0, now - this.lastUpdateTime);
+    this.lastUpdateTime = now;
+    const smoothing = 1 - Math.exp(-deltaTime / LABEL_SMOOTHING_MS);
     const occluders = Array.from(
       this.overlay.querySelectorAll<HTMLElement>(
         '.hud-panel:not(.hidden):not(.panel-minimized)'
@@ -120,6 +108,7 @@ export class MapLabels {
     ).map((panel) => panel.getBoundingClientRect());
 
     const candidates: ProjectedLabel[] = [];
+    const projectedPosition = new THREE.Vector3();
     for (const label of this.labels) {
       const visible =
         label.kind === this.mode &&
@@ -129,27 +118,51 @@ export class MapLabels {
         continue;
       }
 
-      const projected = label.position.clone().project(camera);
-      if (
-        projected.z < -1 ||
-        projected.z > 1 ||
-        projected.x < -1 ||
-        projected.x > 1 ||
-        projected.y < -1 ||
-        projected.y > 1
-      ) {
+      let x = 0;
+      let y = 0;
+      let depth = 0;
+      let visibleMemberCount = 0;
+      for (const star of label.members) {
+        projectedPosition.set(star.x, star.y, star.z).project(camera);
+        if (!isInView(projectedPosition)) continue;
+
+        x +=
+          viewportBounds.left +
+          ((projectedPosition.x + 1) / 2) * viewportBounds.width -
+          layerBounds.left;
+        y +=
+          viewportBounds.top +
+          ((1 - projectedPosition.y) / 2) * viewportBounds.height -
+          layerBounds.top;
+
+        const dx = star.x - camera.position.x;
+        const dy = star.y - camera.position.y;
+        const dz = star.z - camera.position.z;
+        depth += dx * dx + dy * dy + dz * dz;
+        visibleMemberCount += 1;
+      }
+
+      if (visibleMemberCount === 0) {
+        label.screenPosition = null;
         label.element.classList.add('hidden');
         continue;
       }
 
-      const x =
-        viewportBounds.left +
-        ((projected.x + 1) / 2) * viewportBounds.width -
-        layerBounds.left;
-      const y =
-        viewportBounds.top +
-        ((1 - projected.y) / 2) * viewportBounds.height -
-        layerBounds.top;
+      const targetX = x / visibleMemberCount;
+      const targetY = y / visibleMemberCount;
+      const position = label.screenPosition
+        ? {
+            x:
+              label.screenPosition.x +
+              (targetX - label.screenPosition.x) * smoothing,
+            y:
+              label.screenPosition.y +
+              (targetY - label.screenPosition.y) * smoothing,
+          }
+        : { x: targetX, y: targetY };
+      label.screenPosition = position;
+      x = position.x;
+      y = position.y;
       label.element.style.left = `${x}px`;
       label.element.style.top = `${y}px`;
       label.element.classList.remove('hidden');
@@ -157,7 +170,7 @@ export class MapLabels {
         label,
         x,
         y,
-        depth: label.position.distanceToSquared(camera.position),
+        depth: depth / visibleMemberCount,
       });
     }
 
@@ -211,13 +224,19 @@ export class MapLabels {
     key: string,
     text: string,
     color: string,
-    position: THREE.Vector3
+    members: StarNode[]
   ): void {
     const element = document.createElement('div');
     element.className = `map-label map-label-${kind} hidden`;
     element.textContent = text;
     element.style.color = color;
     this.layer.appendChild(element);
-    this.labels.push({ key, kind, position, element });
+    this.labels.push({
+      key,
+      kind,
+      members,
+      screenPosition: null,
+      element,
+    });
   }
 }
