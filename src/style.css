@@ -127,7 +127,8 @@ body,
   min-width: 0;
 }
 
-.settings-density-options .chip-btn {
+.settings-density-options .chip-btn,
+.settings-label-options .chip-btn {
   flex: 1;
   min-width: 0;
 }
@@ -776,6 +777,22 @@ body,
   text-shadow: 0 1px 4px rgba(5, 8, 20, 0.95);
 }
 
+.map-label-layer[data-size='off'] {
+  visibility: hidden;
+}
+
+.map-label-layer[data-size='small'] .map-label {
+  font-size: 16px;
+}
+
+.map-label-layer[data-size='medium'] .map-label {
+  font-size: 22px;
+}
+
+.map-label-layer[data-size='large'] .map-label {
+  font-size: 30px;
+}
+
 .tooltip-title {
   font-size: 12px;
   font-weight: 600;
@@ -845,6 +862,11 @@ body,
 
 @media (max-width: 400px) {
   .mode-segmented {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-label-options {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

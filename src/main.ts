@@ -110,6 +110,9 @@ async function init() {
     onCloudDensityChange: (density) => {
       jumpNetwork.setCloudDensity(density);
     },
+    onMapLabelSizeChange: (size) => {
+      mapLabels.setSize(size);
+    },
     onViewModeChange: (mode, activeFilter) => {
       mapLabels.setMode(
         mode === 'sector' || mode === 'faction' ? mode : null,

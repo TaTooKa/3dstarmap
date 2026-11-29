@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import type { StarNode, StarSectorGraph } from '../logic/types';
+import type {
+  MapLabelSize,
+  StarNode,
+  StarSectorGraph,
+} from '../logic/types';
 
 export type MapLabelMode = 'sector' | 'faction' | null;
 
@@ -37,6 +41,7 @@ export class MapLabels {
   private readonly layer: HTMLDivElement;
   private readonly labels: MapLabel[] = [];
   private mode: MapLabelMode = null;
+  private size: MapLabelSize = 'medium';
   private activeFilter: Set<string> | null = null;
   private lastUpdateTime: number | null = null;
 
@@ -50,6 +55,7 @@ export class MapLabels {
     this.layer = document.createElement('div');
     this.layer.className = 'map-label-layer';
     this.layer.setAttribute('aria-hidden', 'true');
+    this.layer.dataset.size = this.size;
     container.appendChild(this.layer);
 
     const stars = Array.from(graph.starsById.values());
@@ -89,8 +95,17 @@ export class MapLabels {
     }
   }
 
+  public setSize(size: MapLabelSize): void {
+    if (this.size === size) return;
+    this.size = size;
+    this.layer.dataset.size = size;
+    for (const label of this.labels) {
+      label.screenPosition = null;
+    }
+  }
+
   public update(camera: THREE.Camera): void {
-    if (!this.mode) return;
+    if (!this.mode || this.size === 'off') return;
 
     camera.updateMatrixWorld();
     const viewportBounds = this.viewport.getBoundingClientRect();

@@ -54,6 +54,7 @@ export interface SystemLore {
 
 export type SecurityLevel = 'HiSec' | 'LoSec' | '0Sec';
 export type CloudDensity = 'off' | 'low' | 'med' | 'high';
+export type MapLabelSize = 'off' | 'small' | 'medium' | 'large';
 
 export const SECURITY_COLORS: Record<SecurityLevel, string> = {
   HiSec: '#22c55e',

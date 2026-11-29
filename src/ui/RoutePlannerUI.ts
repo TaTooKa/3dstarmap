@@ -6,6 +6,7 @@ import type {
   RouteResult,
   RouteSearchResponse,
   CloudDensity,
+  MapLabelSize,
   SecurityLevel,
   StarNode,
   StarSectorGraph,
@@ -23,6 +24,12 @@ const CLOUD_DENSITIES: Array<{ value: CloudDensity; label: string }> = [
   { value: 'med', label: 'Med' },
   { value: 'high', label: 'High' },
 ];
+const MAP_LABEL_SIZES: Array<{ value: MapLabelSize; label: string }> = [
+  { value: 'off', label: 'Off' },
+  { value: 'small', label: 'Small' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'large', label: 'Large' },
+];
 
 export interface RoutePlannerCallbacks {
   onRoutesChanged: (response: RouteSearchResponse) => void;
@@ -32,6 +39,7 @@ export interface RoutePlannerCallbacks {
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
   onCloudDensityChange: (density: CloudDensity) => void;
+  onMapLabelSizeChange: (size: MapLabelSize) => void;
   onViewModeChange: (
     mode: ViewColorMode,
     activeFilter: Set<string> | null
@@ -64,6 +72,10 @@ export class RoutePlannerUI {
     CloudDensity,
     HTMLButtonElement
   >();
+  private readonly mapLabelSizeButtons = new Map<
+    MapLabelSize,
+    HTMLButtonElement
+  >();
   private readonly summaryEl: HTMLDivElement;
   private readonly routeListEl: HTMLDivElement;
   private readonly factionLegendEl: HTMLDivElement;
@@ -81,6 +93,7 @@ export class RoutePlannerUI {
 
   private unit: DistanceUnit = 'ly';
   private cloudDensity: CloudDensity = 'high';
+  private mapLabelSize: MapLabelSize = 'medium';
   private viewMode: ViewColorMode = 'spectral';
   private readonly selectedSectors = new Set<string>();
   private readonly selectedFactions = new Set<string>();
@@ -262,6 +275,32 @@ export class RoutePlannerUI {
     }
     cloudDensitySection.append(cloudDensityTitle, cloudDensityControls);
     this.settingsEl.appendChild(cloudDensitySection);
+
+    const mapLabelSizeSection = document.createElement('section');
+    mapLabelSizeSection.className = 'settings-section';
+    const mapLabelSizeTitle = document.createElement('div');
+    mapLabelSizeTitle.className = 'field-label';
+    mapLabelSizeTitle.textContent = 'TEXT LABELS';
+    const mapLabelSizeControls = document.createElement('div');
+    mapLabelSizeControls.className =
+      'settings-control-row settings-label-options';
+    for (const { value, label } of MAP_LABEL_SIZES) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `chip-btn ${
+        value === this.mapLabelSize ? 'active' : ''
+      }`;
+      button.textContent = label;
+      button.setAttribute(
+        'aria-pressed',
+        String(value === this.mapLabelSize)
+      );
+      button.addEventListener('click', () => this.setMapLabelSize(value));
+      this.mapLabelSizeButtons.set(value, button);
+      mapLabelSizeControls.appendChild(button);
+    }
+    mapLabelSizeSection.append(mapLabelSizeTitle, mapLabelSizeControls);
+    this.settingsEl.appendChild(mapLabelSizeSection);
 
     this.factionLegendEl = this.buildLegend(
       Array.from(this.graph.factions.values()).map((f) => ({
@@ -484,6 +523,17 @@ export class RoutePlannerUI {
       button.setAttribute('aria-pressed', String(isActive));
     }
     this.callbacks.onCloudDensityChange(density);
+  }
+
+  private setMapLabelSize(size: MapLabelSize): void {
+    if (this.mapLabelSize === size) return;
+    this.mapLabelSize = size;
+    for (const [buttonSize, button] of this.mapLabelSizeButtons) {
+      const isActive = buttonSize === size;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    }
+    this.callbacks.onMapLabelSizeChange(size);
   }
 
   public setEnd(starId: string): void {
