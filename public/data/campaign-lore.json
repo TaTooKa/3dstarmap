@@ -145,6 +145,7 @@
       "planets": ["Oberon Prime", "Oberon II"],
       "notes": "A major industrial and mega-structure building center."
     },
+    "118428": {"displayName": "Hyperion"},
     "87665": {
       "displayName": "Barnard's Star",
       "faction": "Terran Federation",
@@ -233,6 +234,8 @@
       {"from": "87665", "to": "88327", "type": "standard"},
       {"from": "97338", "to": "119312", "type": "standard"},
       {"from": "87665", "to": "103879", "type": "standard"},
+      {"from": "117106", "to": "112660", "type": "standard"},
+      {"from": "118084", "to": "119615", "type": "standard"},
       {"from": "84147", "to": "119112", "type": "standard"}
     ],
     "modify": [
