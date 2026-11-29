@@ -3,7 +3,7 @@
     "Terran Federation": {
       "color": "#38bdf8",
       "description": "Coreward human government anchored at Sol and Alpha Centauri.",
-      "stars": ["0", "70666", "87665", "118720", "71453", "92115", "71456", "53879", "57375", "118541", "104751", "85264", "118727", "118830", "118707", "118831", "118583", "33139", "45211", "49767", "34511", "118578", "118530", "118488", "37659", "118579", "119518", "112660", "85951", "75841", "83352", "84147", "84220", "119135", "84451", "119144", "80579", "88327", "119112", "94466", "97338", "119275", "119198"]
+      "stars": ["0", "70666", "87665", "118720", "71453", "92115", "71456", "53879", "57375", "118541", "104751", "85264", "118727", "118830", "118707", "118831", "118583", "33139", "45211", "49767", "34511", "118578", "118530", "118488", "37659", "118579", "119518", "112660", "85951", "75841", "83352", "84147", "84220", "119135", "84451", "119144", "80579", "88327", "119112", "94466", "97338", "119275", "119198", "54052"]
     },
     "Sirius Conglomerate": {
       "color": "#c084fc",
@@ -55,7 +55,7 @@
     "0": {
       "displayName": "Sol (Earth)",
       "faction": "Terran Federation",
-      "techLevel": "TL-5",
+      "techLevel": "TL-4",
       "security": "HiSec",
       "planets": ["Mercury", "Venus", "Earth", "Mars", "Belt Stations"],
       "notes": "Cradle of humanity and seat of the Federation Senate."
@@ -63,7 +63,7 @@
     "71456": {
       "displayName": "Alpha Centauri (Rigil Kentaurus)",
       "faction": "Terran Federation",
-      "techLevel": "TL-5",
+      "techLevel": "TL-4",
       "security": "HiSec",
       "planets": ["Chiron", "Tartarus"],
       "notes": "Primary coreward naval shipyard and customs checkpoint."
@@ -71,15 +71,56 @@
     "118541": {
       "displayName": "Tanhauser Gate",
       "faction": "Terran Federation",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "security": "HiSec",
       "planets": ["Tanhauser"],
       "notes": "Military operations center."
     },
+    "118583": {
+      "displayName": "Alcor",
+      "faction": "Terran Federation",
+      "techLevel": "TL-3",
+      "security": "LoSec"
+    },
+    "118488": {
+      "displayName": "Rubicon",
+      "faction": "Terran Federation",
+      "techLevel": "TL-3",
+      "security": "LoSec"
+    },
+    "118530": {"displayName": "Ashir"},
+    "37659": {"displayName": "Phaeton"},
+    "118578": {"displayName": "Berin"},
+    "118579": {"displayName": "Berin Beta"},
+    "33139": {"displayName": "Naboris"},
+    "34511": {"displayName": "Caldar"},
+    "118707": {"displayName": "Corrin"},
+    "118830": {"displayName": "Cassirae"},
+    "118727": {"displayName": "Arcthia"},
+    "49767": {"displayName": "Cygnosis"},
+    "45211": {"displayName": "Nyxis"},
+    "92115": {"displayName": "Elysium"},
+    "119518": {"displayName": "EZ Aquarii"},
+    "112660": {"displayName": "Paso"},
+    "104751": {"displayName": "Caliban"},
+    "85264": {"displayName": "Leviathan"},
+    "75841": {"displayName": "Fury"},
+    "83352": {"displayName": "New Troy"},
+    "80579": {"displayName": "Heinlein"},
+    "85951": {"displayName": "Marajeva"},
+    "119112": {"displayName": "Naranis"},
+    "88327": {"displayName": "Crystanis"},
+    "119198": {"displayName": "Crystanis Minor"},
+    "94466": {"displayName": "Umlathi"},
+    "119275": {"displayName": "Umlathi Beta"},
+    "84451": {"displayName": "Tralta"},
+    "118720": {"displayName": "Wolf"},
+    "57375": {"displayName": "Ross"},
+    "53879": {"displayName": "Lalande"},
     "84147": {
       "displayName": "Guniibuu (Ophiuchi)",
       "faction": "Terran Federation",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "security": "HiSec",
       "planets": ["Ophiuchi Alpha, Ophiuchi Beta"],
       "notes": "A triple star system harboring two of the most resource-rich and mercantile planetary systems."
@@ -87,7 +128,7 @@
     "32263": {
       "displayName": "Sirius",
       "faction": "Sirius Conglomerate",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "security": "HiSec",
       "planets": ["New Alexandria", "Canis Prime"],
       "notes": "Major commercial hub and capital of the Sirius Conglomerate."
@@ -95,7 +136,7 @@
     "29222": {
       "displayName": "Oberon",
       "faction": "Sirius Conglomerate",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "security": "HiSec",
       "planets": ["Oberon Prime", "Oberon II"],
       "notes": "A major industrial and mega-structure building center."
@@ -110,7 +151,7 @@
     "90979": {
       "displayName": "Vega",
       "faction": "Lyran Concordat",
-      "techLevel": "TL-5",
+      "techLevel": "TL-4",
       "security": "HiSec",
       "planets": ["Lyra Prime", "Aethelgard"],
       "notes": "Capital of the Lyran Concordat and center of orbital shipwrights."
@@ -119,7 +160,7 @@
       "displayName": "Fomalhaut",
       "faction": "Fomalhaut Hegemony",
       "security": "HiSec",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "planets": ["Dagon", "Cinder Belt"],
       "notes": "Fortified capital of the Fomalhaut Hegemony."
     },
@@ -127,7 +168,7 @@
       "displayName": "Arcturus",
       "faction": "Arcturian Republic",
       "security": "HiSec",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "planets": ["Arcturus IV", "Beacon Station"],
       "notes": "Capital of the Arcturian Republic and frontier assembly."
     },
@@ -135,7 +176,7 @@
       "displayName": "Delta Pavonis",
       "faction": "Union of Progressive Peoples",
       "security": "HiSec",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "planets": ["Pavonis Alpha", "Pavonis Beta"],
       "notes": "Capital of the Union of Progressive Peoples and center of their political power."
     },
@@ -143,14 +184,14 @@
       "displayName": "Mao's Gateway",
       "faction": "Union of Progressive Peoples",
       "security": "LoSec",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "notes": "One of the most important hubs to the systems of the Union of Progressive Peoples."
     },
     "5632": {
       "displayName": "Tianmen Star",
       "faction": "Union of Progressive Peoples",
       "security": "LoSec",
-      "techLevel": "TL-4",
+      "techLevel": "TL-3",
       "planets": ["Tianmen Station"],
       "notes": "One of the most active entrypoints to the Union of Progressive Peoples."
     }
