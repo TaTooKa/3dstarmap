@@ -64,6 +64,7 @@ export const SECURITY_COLORS: Record<SecurityLevel, string> = {
 export interface FactionConfig {
   color: string;
   description?: string;
+  labelStarId?: string;
   stars?: string[];
 }
 
@@ -71,6 +72,7 @@ export interface FactionInfo {
   name: string;
   color: string;
   description?: string;
+  labelStarId?: string;
   starCount: number;
 }
 

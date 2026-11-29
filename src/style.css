@@ -54,6 +54,7 @@ body,
 .hud-panel {
   position: fixed;
   top: 14px;
+  z-index: 30;
   width: 320px;
   max-height: calc(100vh - 28px);
   max-height: calc(100dvh - 28px);
@@ -748,6 +749,31 @@ body,
   background: rgba(10, 15, 32, 0.94);
   border: 1px solid rgba(56, 189, 248, 0.4);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+#ui-overlay > .map-label-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.map-label {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 8px));
+  color: #f8fafc;
+  font-family: Audiowide, sans-serif;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  -webkit-text-stroke: 0.35px rgba(5, 8, 20, 0.9);
+  text-shadow: 0 1px 4px rgba(5, 8, 20, 0.95);
 }
 
 .tooltip-title {

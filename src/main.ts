@@ -13,6 +13,7 @@ import { ReferenceGrid } from './scene/ReferenceGrid';
 import { SceneManager } from './scene/SceneManager';
 import { StarField } from './scene/StarField';
 import { RoutePlannerUI } from './ui/RoutePlannerUI';
+import { MapLabels } from './ui/MapLabels';
 import { SystemInspector } from './ui/SystemInspector';
 import { Tooltip } from './ui/Tooltip';
 
@@ -43,6 +44,7 @@ async function init() {
   const graph = buildSectorGraph(starsData, jumpsData, loreData, sectorsData);
   const stars = Array.from(graph.starsById.values());
 
+  const mapLabels = new MapLabels(uiOverlay, viewport, graph);
   const tooltip = new Tooltip(uiOverlay);
   const referenceGrid = new ReferenceGrid(starsData.meta.radiusParsecs);
   const starField = new StarField(stars);
@@ -66,6 +68,7 @@ async function init() {
   sceneManager.scene.add(referenceGrid.group);
   sceneManager.attachStarField(starField);
   sceneManager.attachJumpNetwork(jumpNetwork);
+  sceneManager.attachMapLabels(mapLabels);
 
   inspector = new SystemInspector(uiOverlay, graph, {
     onSetStart: (id) => routePlanner.setStart(id),
@@ -108,6 +111,10 @@ async function init() {
       jumpNetwork.setCloudDensity(density);
     },
     onViewModeChange: (mode, activeFilter) => {
+      mapLabels.setMode(
+        mode === 'sector' || mode === 'faction' ? mode : null,
+        activeFilter
+      );
       starField.setColorMode(mode, activeFilter);
       jumpNetwork.setColorMode(
         mode === 'sector' || mode === 'faction' ? mode : 'type',

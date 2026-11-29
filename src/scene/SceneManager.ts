@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { StarNode } from '../logic/types';
+import type { MapLabels } from '../ui/MapLabels';
 import type { JumpNetwork } from './JumpNetwork';
 import type { StarField } from './StarField';
 
@@ -37,6 +38,7 @@ export class SceneManager {
 
   private starField: StarField | null = null;
   private jumpNetwork: JumpNetwork | null = null;
+  private mapLabels: MapLabels | null = null;
   private callbacks: SceneCallbacks;
 
   private flyToState: FlyToState | null = null;
@@ -91,6 +93,10 @@ export class SceneManager {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
     jumpNetwork.setResolution(width, height);
+  }
+
+  public attachMapLabels(mapLabels: MapLabels): void {
+    this.mapLabels = mapLabels;
   }
 
   public flyTo(target: THREE.Vector3, offsetDistance = 5.5, durationMs = 550): void {
@@ -201,6 +207,7 @@ export class SceneManager {
     this.controls.update();
     this.starField?.updateBillboard(this.camera);
     this.jumpNetwork?.update(performance.now() / 1000);
+    this.mapLabels?.update(this.camera);
     this.renderer.render(this.scene, this.camera);
   };
 
