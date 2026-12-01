@@ -5,10 +5,10 @@
       "description": "Coreward human government anchored at Sol and Alpha Centauri.",
       "stars": ["0", "70666", "87665", "118720", "71453", "92115", "71456", "53879", "57375", "118541", "104751", "85264", "118727", "118830", "118707", "118831", "118583", "33139", "45211", "49767", "34511", "118578", "118530", "118488", "37659", "118579", "119518", "112660", "85951", "75841", "83352", "84147", "84220", "119135", "84451", "119144", "80579", "88327", "119112", "94466", "97338", "119275", "119198", "54052", "118676"]
     },
-    "Sirius Conglomerate": {
+    "Aegis Conglomerate": {
       "color": "#c084fc",
-      "description": "Merchant league controlling the Sirius trade nexus.",
-      "stars": ["32263", "118441", "24129", "16496", "118493", "118428", "118236", "118079", "19799", "8087", "118100", "37173", "30847", "36107", "15471", "118080", "118406", "25813", "118344", "118281", "118399", "29222"]
+      "description": "Corporate league controlling the Sirius trade nexus.",
+      "stars": ["32263", "118441", "24129", "16496", "118493", "118428", "118236", "118079", "19799", "8087", "118100", "37173", "30847", "36107", "15471", "118080", "118406", "25813", "118344", "118281", "118399", "29222", "118282"]
     },
     "Lyran Concordat": {
       "color": "#fbbf24",
@@ -20,7 +20,7 @@
       "description": "Rimward industrial power radiating from Fomalhaut.",
       "stars": ["113008", "113216", "112923", "119492", "119519", "119591", "119536", "119615", "119418", "111450", "119571", "109042", "117956", "117987", "105913", "119480", "107213", "119484", "119506", "119463", "119485"]
     },
-    "Arcturian Republic": {
+    "Arcturian Dominion": {
       "color": "#fc8b72",
       "description": "Outer-sector federation governed from Arcturus.",
       "stars": ["69451", "72622", "67711", "118992", "72717", "74958", "119021", "118922", "65869", "118878", "66878", "118935", "118972", "72665", "119057", "77836", "77022", "118921", "118955", "66694", "118894", "66250", "64189", "118865", "67380", "66943", "72432", "118988"]
@@ -35,7 +35,7 @@
       "description": "A coalition of socialist and communist states.",
       "stars": ["113687", "108526", "106098", "99143", "82472", "99382", "442", "3820", "5632", "119334", "119276", "98924", "86722", "82473", "117960", "1240", "119513", "2016", "1595", "5485", "112869", "117460"]
     },
-    "Ran Dominion": {
+    "Antarean Empire": {
       "color": "#fa1f04",
       "description": "An imperialist and bellicose power.",
       "stars": ["17336", "118263", "118187", "14067", "18852", "118323", "23256", "23457", "23397", "23877", "27006", "119616", "118345", "118392"]
@@ -131,15 +131,15 @@
     "84220": {"displayName": "Guniibuu C"},
     "32263": {
       "displayName": "Sirius",
-      "faction": "Sirius Conglomerate",
+      "faction": "Aegis Conglomerate",
       "techLevel": "TL-3",
       "security": "HiSec",
       "planets": ["New Alexandria", "Canis Prime"],
-      "notes": "Major commercial hub and capital of the Sirius Conglomerate."
+      "notes": "Major commercial hub and capital of the Aegis Conglomerate."
     },
     "29222": {
       "displayName": "Oberon",
-      "faction": "Sirius Conglomerate",
+      "faction": "Aegis Conglomerate",
       "techLevel": "TL-3",
       "security": "HiSec",
       "planets": ["Oberon Prime", "Oberon II"],
@@ -171,11 +171,11 @@
     },
     "69451": {
       "displayName": "Arcturus",
-      "faction": "Arcturian Republic",
+      "faction": "Arcturian Dominion",
       "security": "HiSec",
       "techLevel": "TL-3",
       "planets": ["Arcturus IV", "Beacon Station"],
-      "notes": "Capital of the Arcturian Republic and frontier assembly."
+      "notes": "Capital of the Arcturian Dominus Rex."
     },
     "98924": {
       "displayName": "Delta Pavonis",
@@ -207,6 +207,22 @@
     "5485": {"displayName": "Yugorsk"},
     "112869": {"displayName": "Zarovya"},
     "117460": {"displayName": "Cherevkovo"},
+    "118441": {"displayName": "Sirius B"},
+    "118493": {"displayName": "Procyon B"},
+    "118406": {"displayName": "Aegis"},
+    "25813": {"displayName": "Meridiana"},
+    "118344": {"displayName": "Vella"},
+    "19799": {"displayName": "Keid (40 Eridani A)"},
+    "118281": {"displayName": "Keid B (40 Eridani B)"},
+    "118282": {"displayName": "Keid C (40 Eridani C)"},
+    "118399": {"displayName": "Ultimata"},
+    "118236": {"displayName": "Janis"},
+    "15471": {"displayName": "Vulta (82 Eridani)"},
+    "118079": {"displayName": "Gemela Major (Gliese 65 A)"},
+    "118080": {"displayName": "Gemela Minor (Gliese 65 B)"},
+    "8087": {"displayName": "Tau Ceti"},
+    "118100": {"displayName": "Arietis"},
+    "30847": {"displayName": "Hyperion B"},
     "5632": {
       "displayName": "Tianmen Star",
       "faction": "Union of Progressive Peoples",
