@@ -822,6 +822,8 @@ body,
 .map-label {
   position: absolute;
   transform: translate(-50%, calc(-100% - 8px));
+  opacity: 0;
+  transition: opacity 1s ease-out;
   color: #f8fafc;
   font-family: Audiowide, sans-serif;
   font-size: 22px;
@@ -836,8 +838,10 @@ body,
   text-shadow: 0 1px 4px rgba(5, 8, 20, 0.95);
 }
 
-.map-label-layer[data-size='off'] {
-  visibility: hidden;
+.map-label.label-visible {
+  opacity: 1;
+  transition-duration: 250ms;
+  transition-timing-function: ease-in;
 }
 
 .map-label-layer[data-size='small'] .map-label {

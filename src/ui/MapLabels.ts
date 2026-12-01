@@ -91,7 +91,7 @@ export class MapLabels {
         label.kind === mode &&
         (!activeFilter || activeFilter.has(label.key));
       label.screenPosition = null;
-      label.element.classList.toggle('hidden', !visible);
+      if (!visible) label.element.classList.remove('label-visible');
     }
   }
 
@@ -101,11 +101,17 @@ export class MapLabels {
     this.layer.dataset.size = size;
     for (const label of this.labels) {
       label.screenPosition = null;
+      if (size === 'off') label.element.classList.remove('label-visible');
     }
   }
 
   public update(camera: THREE.Camera): void {
-    if (!this.mode || this.size === 'off') return;
+    if (!this.mode || this.size === 'off') {
+      for (const label of this.labels) {
+        label.element.classList.remove('label-visible');
+      }
+      return;
+    }
 
     camera.updateMatrixWorld();
     const viewportBounds = this.viewport.getBoundingClientRect();
@@ -129,7 +135,7 @@ export class MapLabels {
         label.kind === this.mode &&
         (!this.activeFilter || this.activeFilter.has(label.key));
       if (!visible) {
-        label.element.classList.add('hidden');
+        label.element.classList.remove('label-visible');
         continue;
       }
 
@@ -159,7 +165,7 @@ export class MapLabels {
 
       if (visibleMemberCount === 0) {
         label.screenPosition = null;
-        label.element.classList.add('hidden');
+        label.element.classList.remove('label-visible');
         continue;
       }
 
@@ -180,7 +186,7 @@ export class MapLabels {
       y = position.y;
       label.element.style.left = `${x}px`;
       label.element.style.top = `${y}px`;
-      label.element.classList.remove('hidden');
+      label.element.classList.add('label-visible');
       candidates.push({
         label,
         x,
@@ -226,7 +232,7 @@ export class MapLabels {
       );
 
       if (!insideViewport || overlaps || coveredByPanel) {
-        label.element.classList.add('hidden');
+        label.element.classList.remove('label-visible');
         continue;
       }
 
@@ -242,7 +248,7 @@ export class MapLabels {
     members: StarNode[]
   ): void {
     const element = document.createElement('div');
-    element.className = `map-label map-label-${kind} hidden`;
+    element.className = `map-label map-label-${kind}`;
     element.textContent = text;
     element.style.color = color;
     this.layer.appendChild(element);
