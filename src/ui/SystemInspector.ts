@@ -8,7 +8,6 @@ export interface SystemInspectorCallbacks {
   onToggleSector: (sectorId: string) => void;
   onToggleFaction: (faction: string) => void;
   onSelectNeighbor: (star: StarNode) => void;
-  onClose: () => void;
 }
 
 /**
@@ -31,8 +30,9 @@ export class SystemInspector {
     this.callbacks = callbacks;
 
     this.el = document.createElement('aside');
-    this.el.className = 'hud-panel system-inspector hidden';
+    this.el.className = 'hud-panel system-inspector';
     container.appendChild(this.el);
+    this.render(null);
   }
 
   public setUnit(unit: DistanceUnit): void {
@@ -44,17 +44,37 @@ export class SystemInspector {
 
   public setStar(star: StarNode | null): void {
     this.selectedStar = star;
-    if (!star) {
-      this.el.classList.add('hidden');
-      this.el.replaceChildren();
-      return;
-    }
-    this.el.classList.remove('hidden');
     this.render(star);
   }
 
-  private render(star: StarNode): void {
+  private render(star: StarNode | null): void {
     this.el.replaceChildren();
+
+    const panelHeader = document.createElement('div');
+    panelHeader.className = 'panel-header';
+    const panelTitle = document.createElement('h1');
+    panelTitle.className = 'panel-title';
+    panelTitle.textContent = 'Star System Info';
+    panelHeader.appendChild(panelTitle);
+    addPanelMinimizeControl(this.el, panelHeader, 'Star System Info', 'I');
+    this.el.appendChild(panelHeader);
+
+    const searchSection = document.createElement('section');
+    const searchTitle = document.createElement('div');
+    searchTitle.className = 'section-label';
+    searchTitle.textContent = 'SEARCH';
+    searchSection.appendChild(searchTitle);
+    this.el.appendChild(searchSection);
+
+    if (!star) return;
+
+    const selectedSection = document.createElement('section');
+    selectedSection.className = 'inspector-selected-section';
+    const selectedTitle = document.createElement('div');
+    selectedTitle.className = 'section-label';
+    selectedTitle.textContent = 'SELECTED STAR SYSTEM';
+    selectedSection.appendChild(selectedTitle);
+    this.el.appendChild(selectedSection);
 
     const header = document.createElement('div');
     header.className = 'panel-header';
@@ -73,19 +93,8 @@ export class SystemInspector {
 
     titleWrap.append(title, sub);
 
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'icon-btn panel-close-btn';
-    closeBtn.textContent = '×';
-    closeBtn.title = 'Close inspector';
-    closeBtn.addEventListener('click', () => {
-      this.setStar(null);
-      this.callbacks.onClose();
-    });
-
-    header.append(titleWrap, closeBtn);
-    addPanelMinimizeControl(this.el, header, 'System Info', 'I');
-    this.el.appendChild(header);
+    header.appendChild(titleWrap);
+    selectedSection.appendChild(header);
 
     // Quick route actions
     const actions = document.createElement('div');
@@ -104,7 +113,7 @@ export class SystemInspector {
     endBtn.addEventListener('click', () => this.callbacks.onSetEnd(star.id));
 
     actions.append(startBtn, endBtn);
-    this.el.appendChild(actions);
+    selectedSection.appendChild(actions);
 
     // Astronomical stats
     const distSol = Math.hypot(star.x, star.y, star.z);
@@ -130,7 +139,7 @@ export class SystemInspector {
         )
       );
     }
-    this.el.appendChild(stats);
+    selectedSection.appendChild(stats);
 
     // Campaign lore / faction section
     if (star.lore || star.faction) {
@@ -180,7 +189,7 @@ export class SystemInspector {
         loreBox.appendChild(notes);
       }
 
-      this.el.appendChild(loreBox);
+      selectedSection.appendChild(loreBox);
     }
 
     // Connected jump lanes
@@ -191,7 +200,7 @@ export class SystemInspector {
     const linksHeader = document.createElement('div');
     linksHeader.className = 'section-label';
     linksHeader.textContent = `Jump Connections (${neighbors.length})`;
-    this.el.appendChild(linksHeader);
+    selectedSection.appendChild(linksHeader);
 
     const list = document.createElement('ul');
     list.className = 'neighbor-list';
@@ -229,7 +238,7 @@ export class SystemInspector {
       list.appendChild(li);
     }
 
-    this.el.appendChild(list);
+    selectedSection.appendChild(list);
   }
 
   private makeStat(

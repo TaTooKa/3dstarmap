@@ -82,10 +82,6 @@ async function init() {
       inspector.setStar(star);
       sceneManager.flyTo(new THREE.Vector3(star.x, star.y, star.z));
     },
-    onClose: () => {
-      starField.setSelectedStar(null);
-      jumpNetwork.highlightStarNeighbors(null);
-    },
   });
 
   routePlanner = new RoutePlannerUI(uiOverlay, graph, {
