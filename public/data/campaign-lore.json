@@ -38,7 +38,7 @@
     "Antarean Empire": {
       "color": "#fa1f04",
       "description": "An imperialist and bellicose power.",
-      "stars": ["17336", "118263", "118187", "14067", "18852", "118323", "23256", "23457", "23397", "23877", "27006", "119616", "118345", "118392"]
+      "stars": ["17336", "118263", "118187", "14067", "18852", "118323", "23256", "23457", "23397", "23877", "27006", "119616", "118345", "118392", "22396", "27535", "21879", "25514", "27844", "118400", "32897"]
     },
     "Mimbari Protectorate": {
       "color": "#433df4",
@@ -230,6 +230,14 @@
       "techLevel": "TL-3",
       "planets": ["Tianmen Station"],
       "notes": "One of the most active entrypoints to the Union of Progressive Peoples."
+    },
+    "23256": {
+      "displayName": "Antares",
+      "faction": "Antarean Empire",
+      "security": "HiSec",
+      "techLevel": "TL-3",
+      "planets": ["Antares Prime", "Antares II"],
+      "notes": "Capital of the Antarean Empire and center of its military power."
     }
   },
   "jumpOverrides": {
@@ -252,7 +260,12 @@
       {"from": "87665", "to": "103879", "type": "standard"},
       {"from": "117106", "to": "112660", "type": "standard"},
       {"from": "118084", "to": "119615", "type": "standard"},
-      {"from": "84147", "to": "119112", "type": "standard"}
+      {"from": "84147", "to": "119112", "type": "standard"},
+      {"from": "27006", "to": "32897", "type": "standard"},
+      {"from": "27844", "to": "21879", "type": "standard"},
+      {"from": "22396", "to": "118263", "type": "standard"},
+      {"from": "32897", "to": "27535", "type": "standard"},
+      {"from": "32897", "to": "118400", "type": "standard"}
     ],
     "modify": [
       {
