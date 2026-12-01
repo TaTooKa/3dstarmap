@@ -207,6 +207,7 @@
     "5485": {"displayName": "Yugorsk"},
     "112869": {"displayName": "Zarovya"},
     "117460": {"displayName": "Cherevkovo"},
+
     "118441": {"displayName": "Sirius B"},
     "118493": {"displayName": "Procyon B"},
     "118406": {"displayName": "Aegis"},
@@ -223,6 +224,9 @@
     "8087": {"displayName": "Tau Ceti"},
     "118100": {"displayName": "Arietis"},
     "30847": {"displayName": "Hyperion B"},
+
+    "119230": {"displayName": "Solaris"},
+    "83688": {"displayName": "Polaris"},
     "5632": {
       "displayName": "Tianmen Star",
       "faction": "Union of Progressive Peoples",
@@ -238,7 +242,25 @@
       "techLevel": "TL-3",
       "planets": ["Antares Prime", "Antares II"],
       "notes": "Capital of the Antarean Empire and center of its military power."
-    }
+    },
+    "25514": {"displayName": "Sartar"},
+    "118263": {"displayName": "Arkos"},
+    "18852": {"displayName": "Vrosia"},
+    "23397": {"displayName": "Ravos One"},
+    "118345": {"displayName": "Ravos Two"},
+    "119616": {"displayName": "Skarath Prime"},
+    "118187": {"displayName": "Skarath Beta"},
+    "14067": {"displayName": "Karis"},
+    "118323": {"displayName": "Targath"},
+    "23457": {"displayName": "Tarvash"},
+    "23877": {"displayName": "Rajit"},
+    "27006": {"displayName": "Gamma Leporis"},
+    "118392": {"displayName": "Gamma Leporis B"},
+    "32897": {"displayName": "Antavok"},
+    "118400": {"displayName": "Ralkares"},
+    "27844": {"displayName": "Chi Orionis"},
+    "21879": {"displayName": "Tauron"},
+    "27535": {"displayName": "Tantakor"}
   },
   "jumpOverrides": {
     "remove": [
