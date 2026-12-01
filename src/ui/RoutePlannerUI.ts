@@ -99,7 +99,7 @@ export class RoutePlannerUI {
   private unit: DistanceUnit = 'ly';
   private cloudDensity: CloudDensity = 'high';
   private mapLabelSize: MapLabelSize = 'medium';
-  private viewMode: ViewColorMode = 'spectral';
+  private viewMode: ViewColorMode = 'faction';
   private readonly selectedSectors = new Set<string>();
   private readonly selectedFactions = new Set<string>();
   private readonly selectedSecurityLevels = new Set<string>();
@@ -522,6 +522,7 @@ export class RoutePlannerUI {
     }
     this.maxRangeInput.addEventListener('input', () => this.recompute());
     this.maxSearchStepsInput.addEventListener('input', () => this.recompute());
+    this.setViewMode(this.viewMode);
   }
 
   public setStart(starId: string): void {
@@ -836,7 +837,7 @@ export class RoutePlannerUI {
     for (const m of modes) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `mode-btn ${m.id === 'spectral' ? 'active' : ''}`;
+      btn.className = `mode-btn ${m.id === this.viewMode ? 'active' : ''}`;
       btn.textContent = m.label;
       btn.addEventListener('click', () => this.setViewMode(m.id));
       this.modeButtons.set(m.id, btn);
