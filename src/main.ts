@@ -76,7 +76,7 @@ async function init() {
     onSetEnd: (id) => routePlanner.setEnd(id),
     onToggleSector: (id) => routePlanner.toggleSectorFilter(id),
     onToggleFaction: (faction) => routePlanner.toggleFactionFilter(faction),
-    onSelectNeighbor: (star) => {
+    onSelectStar: (star) => {
       starField.setSelectedStar(star);
       jumpNetwork.highlightStarNeighbors(star);
       inspector.setStar(star);

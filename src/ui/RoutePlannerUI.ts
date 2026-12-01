@@ -129,7 +129,12 @@ export class RoutePlannerUI {
     routeTitle.className = 'panel-title';
     routeTitle.textContent = 'Routes';
     routeHeader.appendChild(routeTitle);
-    addPanelMinimizeControl(this.el, routeHeader, 'Routes', 'R');
+    addPanelMinimizeControl(
+      this.el,
+      routeHeader,
+      'Routes',
+      '/icons/path-distance.svg'
+    );
     this.el.appendChild(routeHeader);
 
     this.calculatingEl = document.createElement('div');
@@ -152,7 +157,7 @@ export class RoutePlannerUI {
       this.visualizationEl,
       header,
       'Visualization',
-      'V'
+      '/icons/brass-eye.svg'
     );
     this.visualizationEl.appendChild(header);
 
@@ -163,7 +168,12 @@ export class RoutePlannerUI {
     settingsTitle.className = 'panel-title';
     settingsTitle.textContent = 'Settings';
     settingsHeader.appendChild(settingsTitle);
-    addPanelMinimizeControl(this.settingsEl, settingsHeader, 'Settings', 'S');
+    addPanelMinimizeControl(
+      this.settingsEl,
+      settingsHeader,
+      'Settings',
+      '/icons/cog.svg'
+    );
     this.settingsEl.appendChild(settingsHeader);
 
     const distanceUnitsSection = document.createElement('section');

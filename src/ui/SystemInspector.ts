@@ -1,5 +1,6 @@
 import type { StarNode, StarSectorGraph } from '../logic/types';
 import { addPanelMinimizeControl } from './PanelControls';
+import { findStarSearchMatches } from './starSearch';
 import { formatDistance, type DistanceUnit } from './units';
 
 export interface SystemInspectorCallbacks {
@@ -7,7 +8,7 @@ export interface SystemInspectorCallbacks {
   onSetEnd: (starId: string) => void;
   onToggleSector: (sectorId: string) => void;
   onToggleFaction: (faction: string) => void;
-  onSelectNeighbor: (star: StarNode) => void;
+  onSelectStar: (star: StarNode) => void;
 }
 
 /**
@@ -17,6 +18,7 @@ export interface SystemInspectorCallbacks {
 export class SystemInspector {
   private readonly el: HTMLElement;
   private readonly graph: StarSectorGraph;
+  private readonly stars: StarNode[];
   private readonly callbacks: SystemInspectorCallbacks;
   private selectedStar: StarNode | null = null;
   private unit: DistanceUnit = 'ly';
@@ -27,10 +29,11 @@ export class SystemInspector {
     callbacks: SystemInspectorCallbacks
   ) {
     this.graph = graph;
+    this.stars = Array.from(graph.starsById.values());
     this.callbacks = callbacks;
 
     this.el = document.createElement('aside');
-    this.el.className = 'hud-panel system-inspector';
+    this.el.className = 'hud-panel system-inspector panel-minimized';
     container.appendChild(this.el);
     this.render(null);
   }
@@ -56,15 +59,15 @@ export class SystemInspector {
     panelTitle.className = 'panel-title';
     panelTitle.textContent = 'Star System Info';
     panelHeader.appendChild(panelTitle);
-    addPanelMinimizeControl(this.el, panelHeader, 'Star System Info', 'I');
+    addPanelMinimizeControl(
+      this.el,
+      panelHeader,
+      'Star System Info',
+      '/icons/magnifying-glass.svg'
+    );
     this.el.appendChild(panelHeader);
 
-    const searchSection = document.createElement('section');
-    const searchTitle = document.createElement('div');
-    searchTitle.className = 'section-label';
-    searchTitle.textContent = 'SEARCH';
-    searchSection.appendChild(searchTitle);
-    this.el.appendChild(searchSection);
+    this.el.appendChild(this.createSearchSection(star));
 
     if (!star) return;
 
@@ -213,7 +216,7 @@ export class SystemInspector {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'neighbor-item';
-      btn.addEventListener('click', () => this.callbacks.onSelectNeighbor(target));
+      btn.addEventListener('click', () => this.callbacks.onSelectStar(target));
 
       const nameSpan = document.createElement('span');
       nameSpan.className = 'neighbor-name';
@@ -239,6 +242,152 @@ export class SystemInspector {
     }
 
     selectedSection.appendChild(list);
+  }
+
+  private createSearchSection(selectedStar: StarNode | null): HTMLElement {
+    const section = document.createElement('section');
+    const title = document.createElement('div');
+    title.className = 'section-label';
+    title.textContent = 'SEARCH';
+
+    const search = document.createElement('div');
+    search.className = 'system-search';
+
+    const input = document.createElement('input');
+    input.type = 'search';
+    input.className = 'input-control';
+    input.placeholder = 'Search by name or HYG ID';
+    input.setAttribute('aria-label', 'Search star systems');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.value = selectedStar?.displayName ?? '';
+
+    const results = document.createElement('div');
+    results.className = 'system-search-results';
+    results.hidden = true;
+
+    const options = document.createElement('div');
+    options.className = 'system-search-options';
+    options.id = 'system-search-options';
+    options.setAttribute('role', 'listbox');
+    input.setAttribute('aria-controls', options.id);
+
+    const emptyMessage = document.createElement('div');
+    emptyMessage.className = 'system-search-empty';
+    emptyMessage.setAttribute('role', 'status');
+    emptyMessage.textContent = 'No matching systems.';
+    emptyMessage.hidden = true;
+    results.append(options, emptyMessage);
+    search.append(input, results);
+    section.append(title, search);
+
+    let matches: StarNode[] = [];
+    let optionButtons: HTMLButtonElement[] = [];
+    let activeIndex = -1;
+
+    const closeResults = () => {
+      matches = [];
+      optionButtons = [];
+      activeIndex = -1;
+      results.hidden = true;
+      options.replaceChildren();
+      options.hidden = false;
+      emptyMessage.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    };
+
+    const updateActiveOption = () => {
+      optionButtons.forEach((button, index) => {
+        button.setAttribute('aria-selected', String(index === activeIndex));
+      });
+      if (activeIndex >= 0) {
+        input.setAttribute(
+          'aria-activedescendant',
+          optionButtons[activeIndex].id
+        );
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
+    };
+
+    const selectStar = (star: StarNode) => {
+      input.value = star.displayName;
+      closeResults();
+      this.callbacks.onSelectStar(star);
+      const currentInput = this.el.querySelector<HTMLInputElement>(
+        '.system-search input'
+      );
+      currentInput?.focus();
+      currentInput?.select();
+    };
+
+    const updateResults = () => {
+      const query = input.value.trim();
+      if (!query) {
+        closeResults();
+        return;
+      }
+
+      matches = findStarSearchMatches(this.stars, query);
+      activeIndex = -1;
+      options.replaceChildren();
+      optionButtons = [];
+      results.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      emptyMessage.hidden = matches.length > 0;
+      options.hidden = matches.length === 0;
+
+      matches.forEach((star, index) => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'system-search-option';
+        option.id = `system-search-option-${star.id}`;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+
+        const name = document.createElement('span');
+        name.className = 'system-search-option-name';
+        name.textContent = star.displayName;
+
+        const details = document.createElement('span');
+        details.className = 'system-search-option-details';
+        details.textContent =
+          star.displayName !== star.name
+            ? `${star.name} • HYG #${star.id}`
+            : `HYG #${star.id}`;
+
+        option.append(name, details);
+        option.addEventListener('mousedown', (event) => event.preventDefault());
+        option.addEventListener('click', () => selectStar(star));
+        options.appendChild(option);
+        optionButtons[index] = option;
+      });
+    };
+
+    input.addEventListener('input', updateResults);
+    input.addEventListener('keydown', (event) => {
+      if (matches.length > 0 && event.key === 'ArrowDown') {
+        event.preventDefault();
+        activeIndex = (activeIndex + 1) % matches.length;
+        updateActiveOption();
+      } else if (matches.length > 0 && event.key === 'ArrowUp') {
+        event.preventDefault();
+        activeIndex =
+          activeIndex <= 0 ? matches.length - 1 : activeIndex - 1;
+        updateActiveOption();
+      } else if (event.key === 'Enter' && matches.length > 0) {
+        event.preventDefault();
+        selectStar(matches[activeIndex >= 0 ? activeIndex : 0]);
+      } else if (event.key === 'Escape' && !results.hidden) {
+        closeResults();
+      }
+    });
+    input.addEventListener('blur', () => {
+      window.setTimeout(closeResults, 150);
+    });
+
+    return section;
   }
 
   private makeStat(
