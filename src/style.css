@@ -82,8 +82,8 @@ body,
   top: auto;
   bottom: 14px;
   left: 14px;
-  max-height: calc(50vh - 21px);
-  max-height: calc(50dvh - 21px);
+  max-height: calc(75vh - 21px);
+  max-height: calc(75dvh - 21px);
 }
 
 .system-inspector {
@@ -529,6 +529,7 @@ body,
 .route-list {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   gap: 6px;
   overflow-y: auto;
   max-height: 280px;
@@ -833,6 +834,8 @@ body,
   .route-planner {
     bottom: 8px;
     left: 8px;
+    max-height: calc(75vh - 12px);
+    max-height: calc(75dvh - 12px);
   }
 
   .system-inspector {
