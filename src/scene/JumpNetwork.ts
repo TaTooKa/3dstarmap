@@ -21,7 +21,7 @@ interface BaseStyleConfig {
 
 const JUMP_LINE_COLOR = 0x22c55e;
 const HIGHLIGHTED_ROUTE_COLOR = 0x86efac;
-const SELECTED_NEIGHBOR_COLOR = 0xff4fa3;
+const SELECTED_NEIGHBOR_COLOR = 0xffffff;
 const ROUTE_DASH_SIZE = 0.06;
 const ROUTE_GAP_SIZE = 0.04;
 const ROUTE_DASH_SPEED = 0.08;
@@ -304,7 +304,7 @@ export class JumpNetwork {
       color: SELECTED_NEIGHBOR_COLOR,
       linewidth: 2.6,
       transparent: true,
-      opacity: 0.98,
+      opacity: 0.5,
       dashed: true,
       dashSize: ROUTE_DASH_SIZE,
       gapSize: ROUTE_GAP_SIZE,
