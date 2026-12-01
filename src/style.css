@@ -602,6 +602,26 @@ body,
   line-height: 1.35;
 }
 
+.route-system-name {
+  font-weight: 600;
+}
+
+.route-system-hisec {
+  color: #86efac;
+}
+
+.route-system-losesec {
+  color: #fdba74;
+}
+
+.route-system-0sec {
+  color: #f75858;
+}
+
+.route-path-separator {
+  color: #64748b;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

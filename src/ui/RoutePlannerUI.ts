@@ -18,6 +18,11 @@ import { formatDistance, toParsecs, type DistanceUnit } from './units';
 export type ViewColorMode = 'spectral' | 'sector' | 'faction' | 'security';
 
 const SECURITY_LEVELS: SecurityLevel[] = ['HiSec', 'LoSec', '0Sec'];
+const ROUTE_SECURITY_CLASSES: Record<SecurityLevel, string> = {
+  HiSec: 'route-system-hisec',
+  LoSec: 'route-system-losesec',
+  '0Sec': 'route-system-0sec',
+};
 const CLOUD_DENSITIES: Array<{ value: CloudDensity; label: string }> = [
   { value: 'off', label: 'Off' },
   { value: 'low', label: 'Low' },
@@ -697,9 +702,23 @@ export class RoutePlannerUI {
 
       const path = document.createElement('div');
       path.className = 'route-path';
-      path.textContent = route.starIds
-        .map((id) => this.graph.starsById.get(id)?.displayName ?? id)
-        .join(' → ');
+      route.starIds.forEach((id, systemIndex) => {
+        if (systemIndex > 0) {
+          const separator = document.createElement('span');
+          separator.className = 'route-path-separator';
+          separator.textContent = ' → ';
+          path.appendChild(separator);
+        }
+
+        const star = this.graph.starsById.get(id);
+        const systemName = document.createElement('span');
+        systemName.className = 'route-system-name';
+        if (star) {
+          systemName.classList.add(ROUTE_SECURITY_CLASSES[star.security]);
+        }
+        systemName.textContent = star?.displayName ?? id;
+        path.appendChild(systemName);
+      });
 
       item.append(top, path);
 
