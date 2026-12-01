@@ -48,7 +48,7 @@
     "United Star Systems": {
       "color": "#3df4d5",
       "description": "Federated alliance of Star System governments.",
-      "stars": ["1472", "119585", "112106", "103879", "103883", "119312", "119313", "112106", "119505", "117979", "114260", "3814", "102765", "95799", "85899", "57371", "119184", "91484", "91487", "118021", "110547", "100854", "119212", "89660", "119218"]
+      "stars": ["1472", "119585", "112106", "103879", "103883", "119312", "119313", "112106", "119505", "117979", "114260", "3814", "102765", "95799", "85899", "57371", "119184", "91484", "91487", "118021", "110547", "100854", "119212", "89660", "119218", "119344"]
     }
   },
   "systems": {
@@ -108,7 +108,7 @@
     "85264": {"displayName": "Leviathan"},
     "75841": {"displayName": "Fury"},
     "83352": {"displayName": "New Troy"},
-    "80579": {"displayName": "Heinlein"},
+    "80579": {"displayName": "Ballard"},
     "85951": {"displayName": "Marajeva"},
     "119112": {"displayName": "Naranis"},
     "88327": {"displayName": "Crystanis"},
@@ -235,6 +235,30 @@
       "planets": ["Tianmen Station"],
       "notes": "One of the most active entrypoints to the Union of Progressive Peoples."
     },
+    "103879": {"displayName": "Cygni A"},
+    "103883": {"displayName": "Cygni B"},
+    "91484": {"displayName": "Struve A"},
+    "91487": {"displayName": "Struve B"},
+    "110547": {"displayName": "Kruger"},
+    "119505": {"displayName": "Kruger B"},
+    "89660": {"displayName": "Chi Draconis"},
+    "119585": {"displayName": "Clarke"},
+    "1472": {"displayName": "Groombridge"},
+    "117979": {"displayName": "Groombridge B"},
+    "112106": {"displayName": "Heinlein"},
+    "118021": {"displayName": "Achird Beta"},
+    "114260": {"displayName": "Herbert"},
+    "102765": {"displayName": "Bradbury"},
+    "119312": {"displayName": "Niven A"},
+    "119313": {"displayName": "Niven B"},
+    "85899": {"displayName": "Asimov"},
+    "57371": {"displayName": "Vance"},
+    "119184": {"displayName": "Anderson"},
+    "119212": {"displayName": "Bester"},
+    "119218": {"displayName": "Pohl"},
+    "100854": {"displayName": "Zelazny"},
+    "119344": {"displayName": "Silverberg"},
+
     "23256": {
       "displayName": "Antares",
       "faction": "Antarean Empire",
@@ -287,6 +311,16 @@
       {"from": "27844", "to": "21879", "type": "standard"},
       {"from": "22396", "to": "118263", "type": "standard"},
       {"from": "32897", "to": "27535", "type": "standard"},
+      {"from": "115766", "to": "112106", "type": "standard"},
+      {"from": "102765", "to": "119344", "type": "standard"},
+      {"from": "119344", "to": "119218", "type": "standard"},
+      {"from": "57371", "to": "118311", "type": "standard"},
+      {"from": "57371", "to": "45214", "type": "standard"},
+      {"from": "119505", "to": "95799", "type": "standard"},
+      {"from": "57371", "to": "95799", "type": "standard"},
+      {"from": "119313", "to": "102765", "type": "standard"},
+      {"from": "118021", "to": "95799", "type": "standard"},
+      {"from": "87665", "to": "53879", "type": "standard"},
       {"from": "32897", "to": "118400", "type": "standard"}
     ],
     "modify": [
