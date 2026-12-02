@@ -332,6 +332,17 @@
     "119207": {"displayName": "Libertana I"},
     "119208": {"displayName": "Libertana II"},
 
+    "118460": {"displayName": "Anamnesis"},
+    "36524": {"displayName": "Eschaton Alpha"},
+    "36522": {"displayName": "Eschaton Beta"},
+    "35096": {"displayName": "Chrysalis"},
+    "118467": {"displayName": "Sanctum"},
+    "35256": {"displayName": "Vesper Null"},
+    "118444": {"displayName": "Aetheris"},
+    "118477": {"displayName": "Solitude"},
+    "118478": {"displayName": "Serenitude"},
+    "118430": {"displayName": "Cenotaph"},
+
     "23256": {
       "displayName": "Antares",
       "faction": "Antarean Empire",
@@ -398,6 +409,8 @@
       {"from": "118921", "to": "66250", "type": "standard"},
       {"from": "69451", "to": "118921", "type": "standard"},
       {"from": "118922", "to": "118972", "type": "standard"},
+      {"from": "37718", "to": "41706", "type": "standard"},
+      {"from": "118430", "to": "26736", "type": "standard"},
       {"from": "32897", "to": "118400", "type": "standard"}
     ],
     "modify": [
