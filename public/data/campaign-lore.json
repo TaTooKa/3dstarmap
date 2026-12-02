@@ -25,7 +25,7 @@
       "description": "Outer-sector federation governed from Arcturus.",
       "stars": ["69451", "72622", "67711", "118992", "72717", "74958", "119021", "118922", "65869", "118878", "66878", "118935", "118972", "72665", "119057", "77836", "77022", "118921", "118955", "66694", "118894", "66250", "64189", "118865", "67380", "66943", "72432", "118988", "64592"]
     },
-    "Pollux Conservators": {
+    "Pollux Covenant": {
       "color": "#d750f4",
       "description": "Ancient, traditionalist oligarchy dedicated to preserving pre-collapse human culture and genetic purity",
       "stars": ["37718", "118444", "35096", "118460", "36524", "36522", "118430", "118467", "118477", "35256", "118478"]
@@ -261,7 +261,8 @@
     "118865": {"displayName": "Caellum"},
     "66943": {"displayName": "Terminus"},
     "67380": {"displayName": "Vespera"},
-    "118988": {"displayName": "Octamata"},
+    "72432": {"displayName": "Xi Bootis"},
+    "118988": {"displayName": "Xi Bootis B"},
 
     "103879": {"displayName": "Cygni A"},
     "103883": {"displayName": "Cygni B"},
