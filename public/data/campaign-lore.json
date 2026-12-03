@@ -3,7 +3,7 @@
     "Terran Federation": {
       "color": "#38bdf8",
       "description": "Coreward human government anchored at Sol and Alpha Centauri.",
-      "stars": ["0", "70666", "87665", "118720", "71453", "92115", "71456", "53879", "57375", "118541", "104751", "85264", "118727", "118830", "118707", "118831", "118583", "33139", "45211", "49767", "34511", "118578", "118530", "118488", "37659", "118579", "119518", "112660", "85951", "75841", "83352", "84147", "84220", "119135", "84451", "119144", "80579", "88327", "119112", "94466", "97338", "119275", "119198", "54052", "118676"]
+      "stars": ["0", "70666", "87665", "118720", "71453", "92115", "71456", "53879", "57375", "118541", "104751", "85264", "118727", "118830", "118707", "118831", "118583", "33139", "45211", "49767", "34511", "118578", "118530", "118488", "37659", "118579", "119518", "112660", "85951", "75841", "83352", "84147", "84220", "119135", "84451", "119144", "80579", "88327", "119112", "94466", "97338", "119275", "119198", "54052", "118676", "119113"]
     },
     "Aegis Conglomerate": {
       "color": "#c084fc",
@@ -112,6 +112,7 @@
     "80579": {"displayName": "Ballard"},
     "85951": {"displayName": "Marajeva"},
     "119112": {"displayName": "Naranis"},
+    "119113": {"displayName": "Naranis Beta"},
     "88327": {"displayName": "Crystanis"},
     "119198": {"displayName": "Crystanis Minor"},
     "94466": {"displayName": "Umlathi"},
@@ -320,6 +321,7 @@
     "85345": {"displayName": "Galia"},
     "86022": {"displayName": "Serena"},
     "119260": {"displayName": "Pactum"},
+    "119261": {"displayName": "Pactum Beta"},
     "93578": {"displayName": "Cartagia"},
     "93604": {"displayName": "Boreana"},
     "119280": {"displayName": "Ventura"},
@@ -328,7 +330,7 @@
     "119277": {"displayName": "Bazaar"},
     "119264": {"displayName": "Quillera"},
     "119223": {"displayName": "Andromaqis"},
-    "119197": {"displayName": "Pactara"},
+    "119197": {"displayName": "Malctara"},
     "88694": {"displayName": "Astolana"},
     "119207": {"displayName": "Libertana I"},
     "119208": {"displayName": "Libertana II"},
@@ -343,6 +345,23 @@
     "118477": {"displayName": "Solitude"},
     "118478": {"displayName": "Serenitude"},
     "118430": {"displayName": "Cenotaph"},
+
+    "118104": {"displayName": "Mimbar"},
+    "118128": {"displayName": "Valen'thar"},
+    "12082": {"displayName": "Aethelon Alpha"},
+    "118157": {"displayName": "Aethelon Beta"},
+    "118201": {"displayName": "Thalassia"},
+    "12748": {"displayName": "Shael'ora"},
+    "7966": {"displayName": "Piscium"},
+    "118048": {"displayName": "Elenath"},
+    "118118": {"displayName": "Sylvaris"},
+    "7750": {"displayName": "Ilyria"},
+    "8036": {"displayName": "Nymarath"},
+    "10255": {"displayName": "Calen'dor"},
+    "118096": {"displayName": "Vesperia"},
+    "118051": {"displayName": "Sydonia"},
+    "118092": {"displayName": "Dal'maril"},
+    "118078": {"displayName": "El'varya"},
 
     "23256": {
       "displayName": "Antares",
