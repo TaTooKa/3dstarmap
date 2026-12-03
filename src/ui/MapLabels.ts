@@ -28,6 +28,13 @@ interface SystemLabel {
   element: HTMLDivElement;
 }
 
+interface ProjectedSystemLabel {
+  label: SystemLabel;
+  x: number;
+  y: number;
+  depth: number;
+}
+
 function isInView(position: THREE.Vector3): boolean {
   return (
     position.z >= -1 &&
@@ -40,6 +47,34 @@ function isInView(position: THREE.Vector3): boolean {
 }
 
 const LABEL_SMOOTHING_MS = 100;
+const SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE = 20;
+const SYSTEM_LABEL_MIN_OPACITY_DISTANCE = 40;
+const SYSTEM_LABEL_THIRTY_PERCENT_OPACITY = 0.3;
+const SYSTEM_LABEL_MIN_OPACITY = 0.1;
+
+function getSystemLabelOpacity(distance: number): number {
+  if (distance <= SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE) {
+    const fadeProgress = THREE.MathUtils.clamp(
+      distance / SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE,
+      0,
+      1
+    );
+    return 1 - fadeProgress * (1 - SYSTEM_LABEL_THIRTY_PERCENT_OPACITY);
+  }
+
+  const fadeProgress = THREE.MathUtils.clamp(
+    (distance - SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE) /
+      (SYSTEM_LABEL_MIN_OPACITY_DISTANCE -
+        SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE),
+    0,
+    1
+  );
+  return (
+    SYSTEM_LABEL_THIRTY_PERCENT_OPACITY -
+    fadeProgress *
+      (SYSTEM_LABEL_THIRTY_PERCENT_OPACITY - SYSTEM_LABEL_MIN_OPACITY)
+  );
+}
 
 export class MapLabels {
   private readonly overlay: HTMLElement;
@@ -50,7 +85,7 @@ export class MapLabels {
   private mode: MapLabelMode = null;
   private systemLabelMode: SystemLabelMode = 'spectral';
   private size: MapLabelSize = 'medium';
-  private systemLabelsVisible = false;
+  private systemLabelsVisible = true;
   private activeFilter: Set<string> | null = null;
   private lastUpdateTime: number | null = null;
 
@@ -282,7 +317,7 @@ export class MapLabels {
     occluders: DOMRect[]
   ): void {
     const projectedPosition = new THREE.Vector3();
-    const candidates: SystemLabel[] = [];
+    const candidates: ProjectedSystemLabel[] = [];
 
     for (const label of this.systemLabels) {
       const group =
@@ -311,38 +346,71 @@ export class MapLabels {
         continue;
       }
 
-      label.element.style.left = `${
+      const x =
         viewportBounds.left +
         ((projectedPosition.x + 1) / 2) * viewportBounds.width -
-        layerBounds.left
-      }px`;
-      label.element.style.top = `${
+        layerBounds.left;
+      const y =
         viewportBounds.top +
         ((1 - projectedPosition.y) / 2) * viewportBounds.height -
-        layerBounds.top
-      }px`;
-      candidates.push(label);
+        layerBounds.top;
+      const dx = label.star.x - camera.position.x;
+      const dy = label.star.y - camera.position.y;
+      const dz = label.star.z - camera.position.z;
+      const depth = dx * dx + dy * dy + dz * dz;
+
+      label.element.style.left = `${x}px`;
+      label.element.style.top = `${y}px`;
+      label.element.style.setProperty(
+        '--system-label-opacity',
+        String(getSystemLabelOpacity(Math.sqrt(depth)))
+      );
+      candidates.push({ label, x, y, depth });
     }
 
-    for (const label of candidates) {
-      const bounds = label.element.getBoundingClientRect();
+    candidates.sort((a, b) => a.depth - b.depth);
+    const occupied: Array<{
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+    }> = [];
+    const collisionGap = 8;
+
+    for (const { label, x, y } of candidates) {
+      const width = label.element.offsetWidth;
+      const height = label.element.offsetHeight;
+      const left = layerBounds.left + x - width / 2;
+      const top = layerBounds.top + y - height - 5;
+      const right = left + width;
+      const bottom = top + height;
       const insideViewport =
-        bounds.left >= viewportBounds.left &&
-        bounds.top >= viewportBounds.top &&
-        bounds.right <= viewportBounds.right &&
-        bounds.bottom <= viewportBounds.bottom;
+        left >= viewportBounds.left &&
+        top >= viewportBounds.top &&
+        right <= viewportBounds.right &&
+        bottom <= viewportBounds.bottom;
+      const overlaps = occupied.some(
+        (box) =>
+          left < box.right + collisionGap &&
+          right + collisionGap > box.left &&
+          top < box.bottom + collisionGap &&
+          bottom + collisionGap > box.top
+      );
       const coveredByPanel = occluders.some(
         (box) =>
-          bounds.left < box.right &&
-          bounds.right > box.left &&
-          bounds.top < box.bottom &&
-          bounds.bottom > box.top
+          left < box.right &&
+          right > box.left &&
+          top < box.bottom &&
+          bottom > box.top
       );
 
-      label.element.classList.toggle(
-        'system-label-visible',
-        insideViewport && !coveredByPanel
-      );
+      if (!insideViewport || overlaps || coveredByPanel) {
+        label.element.classList.remove('system-label-visible');
+        continue;
+      }
+
+      occupied.push({ left, top, right, bottom });
+      label.element.classList.add('system-label-visible');
     }
   }
 

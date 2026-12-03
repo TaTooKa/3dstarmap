@@ -220,7 +220,7 @@ export class RoutePlannerUI {
     const dropsBtn = this.makeToggleChip('Drops', false, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
-    const systemLabelsBtn = this.makeToggleChip('System Labels', false, (v) =>
+    const systemLabelsBtn = this.makeToggleChip('System Labels', true, (v) =>
       this.callbacks.onToggleSystemLabels(v)
     );
     const fullscreenBtn = document.createElement('button');

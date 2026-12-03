@@ -868,7 +868,7 @@ body,
 }
 
 .system-label.system-label-visible {
-  opacity: 1;
+  opacity: var(--system-label-opacity, 1);
   transition-duration: 250ms;
   transition-timing-function: ease-in;
 }
