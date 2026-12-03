@@ -6,6 +6,7 @@ import type {
 } from '../logic/types';
 
 export type MapLabelMode = 'sector' | 'faction' | null;
+type SystemLabelMode = 'spectral' | 'sector' | 'faction' | 'security';
 
 interface MapLabel {
   key: string;
@@ -20,6 +21,11 @@ interface ProjectedLabel {
   x: number;
   y: number;
   depth: number;
+}
+
+interface SystemLabel {
+  star: StarNode;
+  element: HTMLDivElement;
 }
 
 function isInView(position: THREE.Vector3): boolean {
@@ -40,8 +46,11 @@ export class MapLabels {
   private readonly viewport: HTMLElement;
   private readonly layer: HTMLDivElement;
   private readonly labels: MapLabel[] = [];
+  private readonly systemLabels: SystemLabel[] = [];
   private mode: MapLabelMode = null;
+  private systemLabelMode: SystemLabelMode = 'spectral';
   private size: MapLabelSize = 'medium';
+  private systemLabelsVisible = false;
   private activeFilter: Set<string> | null = null;
   private lastUpdateTime: number | null = null;
 
@@ -78,17 +87,35 @@ export class MapLabels {
         );
       }
     }
+
+    for (const star of stars) {
+      const element = document.createElement('div');
+      element.className = 'system-label';
+      element.textContent = star.displayName;
+      this.layer.appendChild(element);
+      this.systemLabels.push({ star, element });
+    }
+  }
+
+  public setSystemLabelsVisible(visible: boolean): void {
+    this.systemLabelsVisible = visible;
+    if (!visible) {
+      for (const label of this.systemLabels) {
+        label.element.classList.remove('system-label-visible');
+      }
+    }
   }
 
   public setMode(
-    mode: MapLabelMode,
+    mode: SystemLabelMode,
     activeFilter: Set<string> | null = null
   ): void {
-    this.mode = mode;
+    this.systemLabelMode = mode;
+    this.mode = mode === 'sector' || mode === 'faction' ? mode : null;
     this.activeFilter = activeFilter;
     for (const label of this.labels) {
       const visible =
-        label.kind === mode &&
+        label.kind === this.mode &&
         (!activeFilter || activeFilter.has(label.key));
       label.screenPosition = null;
       if (!visible) label.element.classList.remove('label-visible');
@@ -106,28 +133,36 @@ export class MapLabels {
   }
 
   public update(camera: THREE.Camera): void {
-    if (!this.mode || this.size === 'off') {
-      for (const label of this.labels) {
-        label.element.classList.remove('label-visible');
-      }
-      return;
-    }
+    const updateSystemLabels = this.systemLabelsVisible;
+    const updateMapLabels = this.mode !== null && this.size !== 'off';
+    if (!updateSystemLabels && !updateMapLabels) return;
 
     camera.updateMatrixWorld();
     const viewportBounds = this.viewport.getBoundingClientRect();
     const layerBounds = this.layer.getBoundingClientRect();
     if (viewportBounds.width <= 0 || viewportBounds.height <= 0) return;
-    const now = performance.now();
-    const deltaTime =
-      this.lastUpdateTime === null ? 0 : Math.max(0, now - this.lastUpdateTime);
-    this.lastUpdateTime = now;
-    const smoothing = 1 - Math.exp(-deltaTime / LABEL_SMOOTHING_MS);
     const occluders = Array.from(
       this.overlay.querySelectorAll<HTMLElement>(
         '.hud-panel:not(.hidden):not(.panel-minimized)'
       )
     ).map((panel) => panel.getBoundingClientRect());
 
+    if (updateSystemLabels) {
+      this.updateSystemLabels(camera, viewportBounds, layerBounds, occluders);
+    }
+
+    if (!updateMapLabels) {
+      for (const label of this.labels) {
+        label.element.classList.remove('label-visible');
+      }
+      return;
+    }
+
+    const now = performance.now();
+    const deltaTime =
+      this.lastUpdateTime === null ? 0 : Math.max(0, now - this.lastUpdateTime);
+    this.lastUpdateTime = now;
+    const smoothing = 1 - Math.exp(-deltaTime / LABEL_SMOOTHING_MS);
     const candidates: ProjectedLabel[] = [];
     const projectedPosition = new THREE.Vector3();
     for (const label of this.labels) {
@@ -237,6 +272,77 @@ export class MapLabels {
       }
 
       occupied.push({ left, top, right, bottom });
+    }
+  }
+
+  private updateSystemLabels(
+    camera: THREE.Camera,
+    viewportBounds: DOMRect,
+    layerBounds: DOMRect,
+    occluders: DOMRect[]
+  ): void {
+    const projectedPosition = new THREE.Vector3();
+    const candidates: SystemLabel[] = [];
+
+    for (const label of this.systemLabels) {
+      const group =
+        this.systemLabelMode === 'sector'
+          ? label.star.sectorId
+          : this.systemLabelMode === 'faction'
+            ? label.star.faction
+            : null;
+      const hasNoFaction =
+        this.systemLabelMode === 'faction' && !label.star.faction;
+      const excludedByActiveFilter =
+        (this.systemLabelMode === 'sector' ||
+          this.systemLabelMode === 'faction') &&
+        this.activeFilter !== null &&
+        (!group || !this.activeFilter.has(group));
+      if (hasNoFaction || excludedByActiveFilter) {
+        label.element.classList.remove('system-label-visible');
+        continue;
+      }
+
+      projectedPosition
+        .set(label.star.x, label.star.y, label.star.z)
+        .project(camera);
+      if (!isInView(projectedPosition)) {
+        label.element.classList.remove('system-label-visible');
+        continue;
+      }
+
+      label.element.style.left = `${
+        viewportBounds.left +
+        ((projectedPosition.x + 1) / 2) * viewportBounds.width -
+        layerBounds.left
+      }px`;
+      label.element.style.top = `${
+        viewportBounds.top +
+        ((1 - projectedPosition.y) / 2) * viewportBounds.height -
+        layerBounds.top
+      }px`;
+      candidates.push(label);
+    }
+
+    for (const label of candidates) {
+      const bounds = label.element.getBoundingClientRect();
+      const insideViewport =
+        bounds.left >= viewportBounds.left &&
+        bounds.top >= viewportBounds.top &&
+        bounds.right <= viewportBounds.right &&
+        bounds.bottom <= viewportBounds.bottom;
+      const coveredByPanel = occluders.some(
+        (box) =>
+          bounds.left < box.right &&
+          bounds.right > box.left &&
+          bounds.top < box.bottom &&
+          bounds.bottom > box.top
+      );
+
+      label.element.classList.toggle(
+        'system-label-visible',
+        insideViewport && !coveredByPanel
+      );
     }
   }
 

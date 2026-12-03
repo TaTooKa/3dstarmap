@@ -106,6 +106,9 @@ async function init() {
     onToggleDropLines: (visible) => {
       starField.setDropLinesVisible(visible);
     },
+    onToggleSystemLabels: (visible) => {
+      mapLabels.setSystemLabelsVisible(visible);
+    },
     onCloudDensityChange: (density) => {
       jumpNetwork.setCloudDensity(density);
     },
@@ -113,10 +116,7 @@ async function init() {
       mapLabels.setSize(size);
     },
     onViewModeChange: (mode, activeFilter) => {
-      mapLabels.setMode(
-        mode === 'sector' || mode === 'faction' ? mode : null,
-        activeFilter
-      );
+      mapLabels.setMode(mode, activeFilter);
       starField.setColorMode(mode, activeFilter);
       jumpNetwork.setColorMode(
         mode === 'sector' || mode === 'faction' ? mode : 'type',

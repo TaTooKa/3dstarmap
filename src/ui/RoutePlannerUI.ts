@@ -43,6 +43,7 @@ export interface RoutePlannerCallbacks {
   onUnitChange: (unit: DistanceUnit) => void;
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
+  onToggleSystemLabels: (visible: boolean) => void;
   onCloudDensityChange: (density: CloudDensity) => void;
   onMapLabelSizeChange: (size: MapLabelSize) => void;
   onViewModeChange: (
@@ -219,6 +220,9 @@ export class RoutePlannerUI {
     const dropsBtn = this.makeToggleChip('Drops', false, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
+    const systemLabelsBtn = this.makeToggleChip('System Labels', false, (v) =>
+      this.callbacks.onToggleSystemLabels(v)
+    );
     const fullscreenBtn = document.createElement('button');
     fullscreenBtn.type = 'button';
     fullscreenBtn.className = 'chip-btn';
@@ -257,7 +261,7 @@ export class RoutePlannerUI {
     });
     document.addEventListener('fullscreenchange', updateFullscreenButton);
 
-    visualControls.append(gridBtn, dropsBtn, fullscreenBtn);
+    visualControls.append(gridBtn, dropsBtn, systemLabelsBtn, fullscreenBtn);
     visualSettingsSection.append(
       visualSettingsTitle,
       visualControls,

@@ -844,6 +844,35 @@ body,
   transition-timing-function: ease-in;
 }
 
+.system-label {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 5px));
+  opacity: 0;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow:
+    -1px -1px 1px #050814,
+    0 -1px 1px #050814,
+    1px -1px 1px #050814,
+    -1px 0 1px #050814,
+    1px 0 1px #050814,
+    -1px 1px 1px #050814,
+    0 1px 1px #050814,
+    1px 1px 1px #050814;
+  pointer-events: none;
+  transition: opacity 1s ease-out;
+}
+
+.system-label.system-label-visible {
+  opacity: 1;
+  transition-duration: 250ms;
+  transition-timing-function: ease-in;
+}
+
 .map-label-layer[data-size='small'] .map-label {
   font-size: 16px;
 }
