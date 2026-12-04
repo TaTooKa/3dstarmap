@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { StarNode } from '../logic/types';
 import type { MapLabels } from '../ui/MapLabels';
+import type { PerformanceOverlay } from '../ui/PerformanceOverlay';
 import type { JumpNetwork } from './JumpNetwork';
 import type { StarField } from './StarField';
 
@@ -39,6 +40,7 @@ export class SceneManager {
   private starField: StarField | null = null;
   private jumpNetwork: JumpNetwork | null = null;
   private mapLabels: MapLabels | null = null;
+  private performanceOverlay: PerformanceOverlay | null = null;
   private callbacks: SceneCallbacks;
 
   private flyToState: FlyToState | null = null;
@@ -97,6 +99,10 @@ export class SceneManager {
 
   public attachMapLabels(mapLabels: MapLabels): void {
     this.mapLabels = mapLabels;
+  }
+
+  public attachPerformanceOverlay(performanceOverlay: PerformanceOverlay): void {
+    this.performanceOverlay = performanceOverlay;
   }
 
   public flyTo(target: THREE.Vector3, offsetDistance = 5.5, durationMs = 550): void {
@@ -180,8 +186,12 @@ export class SceneManager {
     });
   }
 
-  private animate = (): void => {
+  private animate = (timestamp = performance.now()): void => {
     this.rafId = requestAnimationFrame(this.animate);
+    const profiler = this.performanceOverlay?.isEnabled
+      ? this.performanceOverlay
+      : null;
+    const frameStart = profiler ? performance.now() : 0;
 
     if (this.flyToState) {
       const elapsed = performance.now() - this.flyToState.startTime;
@@ -204,11 +214,58 @@ export class SceneManager {
       }
     }
 
+    let phaseStart = profiler ? performance.now() : 0;
     this.controls.update();
+    const controlsMs = profiler ? performance.now() - phaseStart : 0;
+
+    phaseStart = profiler ? performance.now() : 0;
     this.starField?.updateBillboard(this.camera);
+    const starsMs = profiler ? performance.now() - phaseStart : 0;
+
+    phaseStart = profiler ? performance.now() : 0;
     this.jumpNetwork?.update(performance.now() / 1000);
+    const networkMs = profiler ? performance.now() - phaseStart : 0;
+
+    phaseStart = profiler ? performance.now() : 0;
     this.mapLabels?.update(this.camera);
+    const labelsMs = profiler ? performance.now() - phaseStart : 0;
+
+    const gpuQueryStarted = profiler?.beginGpuRender() ?? false;
+    phaseStart = profiler ? performance.now() : 0;
     this.renderer.render(this.scene, this.camera);
+    const renderSubmitMs = profiler ? performance.now() - phaseStart : 0;
+    if (gpuQueryStarted) profiler?.endGpuRender();
+
+    if (profiler) {
+      const info = this.renderer.info;
+      const canvas = this.renderer.domElement;
+      profiler.recordFrame(timestamp, {
+        cpuFrameMs: performance.now() - frameStart,
+        controlsMs,
+        starsMs,
+        networkMs,
+        labelsMs,
+        renderSubmitMs,
+        renderer: {
+          calls: info.render.calls,
+          points: info.render.points,
+          triangles: info.render.triangles,
+          geometries: info.memory.geometries,
+          textures: info.memory.textures,
+          width: canvas.width,
+          height: canvas.height,
+          pixelRatio: this.renderer.getPixelRatio(),
+        },
+        labels: this.mapLabels?.getPerformanceStats() ?? {
+          systemTotal: 0,
+          systemCandidates: 0,
+          systemVisible: 0,
+          groupTotal: 0,
+          groupCandidates: 0,
+          groupVisible: 0,
+        },
+      });
+    }
   };
 
   public dispose(): void {
@@ -216,5 +273,6 @@ export class SceneManager {
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.renderer.dispose();
+    this.performanceOverlay?.dispose();
   }
 }

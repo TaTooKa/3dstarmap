@@ -4,6 +4,7 @@ import { buildSectorGraph } from './logic/GraphBuilder';
 import { collectCorridorEdgeDirections } from './logic/RouteFinder';
 import type {
   CampaignLore,
+  CloudDensity,
   JumpLinesDataset,
   SectorsDataset,
   StarsDataset,
@@ -12,8 +13,9 @@ import { JumpNetwork } from './scene/JumpNetwork';
 import { ReferenceGrid } from './scene/ReferenceGrid';
 import { SceneManager } from './scene/SceneManager';
 import { StarField } from './scene/StarField';
-import { RoutePlannerUI } from './ui/RoutePlannerUI';
+import { RoutePlannerUI, type ViewColorMode } from './ui/RoutePlannerUI';
 import { MapLabels } from './ui/MapLabels';
+import { PerformanceOverlay } from './ui/PerformanceOverlay';
 import { SystemInspector } from './ui/SystemInspector';
 import { Tooltip } from './ui/Tooltip';
 
@@ -43,6 +45,8 @@ async function init() {
 
   const graph = buildSectorGraph(starsData, jumpsData, loreData, sectorsData);
   const stars = Array.from(graph.starsById.values());
+  const performanceOverlayInitiallyEnabled =
+    new URLSearchParams(window.location.search).get('perf') === '1';
 
   const mapLabels = new MapLabels(uiOverlay, viewport, graph);
   const tooltip = new Tooltip(uiOverlay);
@@ -52,6 +56,8 @@ async function init() {
 
   let inspector: SystemInspector;
   let routePlanner: RoutePlannerUI;
+  let viewMode: ViewColorMode = 'faction';
+  let cloudDensity: CloudDensity = 'high';
 
   const sceneManager = new SceneManager(viewport, {
     onStarHover: (star, pos) => {
@@ -65,6 +71,13 @@ async function init() {
       }
     },
   });
+  const performanceOverlay = new PerformanceOverlay(
+    uiOverlay,
+    sceneManager.renderer,
+    performanceOverlayInitiallyEnabled
+  );
+  performanceOverlay.setSceneContext(viewMode, cloudDensity);
+  sceneManager.attachPerformanceOverlay(performanceOverlay);
 
   sceneManager.scene.add(referenceGrid.group);
   sceneManager.attachStarField(starField);
@@ -109,13 +122,20 @@ async function init() {
     onToggleSystemLabels: (visible) => {
       mapLabels.setSystemLabelsVisible(visible);
     },
+    onTogglePerformanceOverlay: (visible) => {
+      performanceOverlay.setEnabled(visible);
+    },
     onCloudDensityChange: (density) => {
+      cloudDensity = density;
+      performanceOverlay.setSceneContext(viewMode, cloudDensity);
       jumpNetwork.setCloudDensity(density);
     },
     onMapLabelSizeChange: (size) => {
       mapLabels.setSize(size);
     },
     onViewModeChange: (mode, activeFilter) => {
+      viewMode = mode;
+      performanceOverlay.setSceneContext(viewMode, cloudDensity);
       mapLabels.setMode(mode, activeFilter);
       starField.setColorMode(mode, activeFilter);
       jumpNetwork.setColorMode(
@@ -123,7 +143,7 @@ async function init() {
         mode === 'sector' || mode === 'faction' ? activeFilter : null
       );
     },
-  });
+  }, performanceOverlayInitiallyEnabled);
 }
 
 init().catch((err) => {

@@ -44,6 +44,7 @@ export interface RoutePlannerCallbacks {
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
   onToggleSystemLabels: (visible: boolean) => void;
+  onTogglePerformanceOverlay: (visible: boolean) => void;
   onCloudDensityChange: (density: CloudDensity) => void;
   onMapLabelSizeChange: (size: MapLabelSize) => void;
   onViewModeChange: (
@@ -111,7 +112,8 @@ export class RoutePlannerUI {
   constructor(
     container: HTMLElement,
     graph: StarSectorGraph,
-    callbacks: RoutePlannerCallbacks
+    callbacks: RoutePlannerCallbacks,
+    performanceOverlayInitiallyEnabled = false
   ) {
     this.graph = graph;
     this.callbacks = callbacks;
@@ -223,6 +225,11 @@ export class RoutePlannerUI {
     const systemLabelsBtn = this.makeToggleChip('System Labels', true, (v) =>
       this.callbacks.onToggleSystemLabels(v)
     );
+    const performanceOverlayBtn = this.makeToggleChip(
+      'Performance Overlay',
+      performanceOverlayInitiallyEnabled,
+      (v) => this.callbacks.onTogglePerformanceOverlay(v)
+    );
     const fullscreenBtn = document.createElement('button');
     fullscreenBtn.type = 'button';
     fullscreenBtn.className = 'chip-btn';
@@ -261,7 +268,13 @@ export class RoutePlannerUI {
     });
     document.addEventListener('fullscreenchange', updateFullscreenButton);
 
-    visualControls.append(gridBtn, dropsBtn, systemLabelsBtn, fullscreenBtn);
+    visualControls.append(
+      gridBtn,
+      dropsBtn,
+      systemLabelsBtn,
+      performanceOverlayBtn,
+      fullscreenBtn
+    );
     visualSettingsSection.append(
       visualSettingsTitle,
       visualControls,

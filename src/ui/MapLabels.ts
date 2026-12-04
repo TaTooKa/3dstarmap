@@ -35,6 +35,15 @@ interface ProjectedSystemLabel {
   depth: number;
 }
 
+export interface MapLabelPerformanceStats {
+  systemTotal: number;
+  systemCandidates: number;
+  systemVisible: number;
+  groupTotal: number;
+  groupCandidates: number;
+  groupVisible: number;
+}
+
 function isInView(position: THREE.Vector3): boolean {
   return (
     position.z >= -1 &&
@@ -88,6 +97,10 @@ export class MapLabels {
   private systemLabelsVisible = true;
   private activeFilter: Set<string> | null = null;
   private lastUpdateTime: number | null = null;
+  private systemLabelCandidateCount = 0;
+  private systemLabelVisibleCount = 0;
+  private groupLabelCandidateCount = 0;
+  private groupLabelVisibleCount = 0;
 
   constructor(
     container: HTMLElement,
@@ -167,9 +180,24 @@ export class MapLabels {
     }
   }
 
+  public getPerformanceStats(): MapLabelPerformanceStats {
+    return {
+      systemTotal: this.systemLabels.length,
+      systemCandidates: this.systemLabelCandidateCount,
+      systemVisible: this.systemLabelVisibleCount,
+      groupTotal: this.labels.length,
+      groupCandidates: this.groupLabelCandidateCount,
+      groupVisible: this.groupLabelVisibleCount,
+    };
+  }
+
   public update(camera: THREE.Camera): void {
     const updateSystemLabels = this.systemLabelsVisible;
     const updateMapLabels = this.mode !== null && this.size !== 'off';
+    this.systemLabelCandidateCount = 0;
+    this.systemLabelVisibleCount = 0;
+    this.groupLabelCandidateCount = 0;
+    this.groupLabelVisibleCount = 0;
     if (!updateSystemLabels && !updateMapLabels) return;
 
     camera.updateMatrixWorld();
@@ -266,6 +294,7 @@ export class MapLabels {
     }
 
     candidates.sort((a, b) => a.depth - b.depth);
+    this.groupLabelCandidateCount = candidates.length;
     const occupied: Array<{
       left: number;
       top: number;
@@ -307,6 +336,7 @@ export class MapLabels {
       }
 
       occupied.push({ left, top, right, bottom });
+      this.groupLabelVisibleCount++;
     }
   }
 
@@ -369,6 +399,8 @@ export class MapLabels {
     }
 
     candidates.sort((a, b) => a.depth - b.depth);
+    this.systemLabelCandidateCount = candidates.length;
+    this.systemLabelVisibleCount = 0;
     const occupied: Array<{
       left: number;
       top: number;
@@ -411,6 +443,7 @@ export class MapLabels {
 
       occupied.push({ left, top, right, bottom });
       label.element.classList.add('system-label-visible');
+      this.systemLabelVisibleCount++;
     }
   }
 
