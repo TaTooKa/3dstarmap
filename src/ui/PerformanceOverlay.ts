@@ -284,7 +284,7 @@ export class PerformanceOverlay {
       `Slow frames >16.7 ms: ${slowFrames} (${percent(slowFrames)}) | >33.3 ms: ${verySlowFrames} (${percent(verySlowFrames)})`,
       `CPU ms: controls ${mean((sample) => sample.controlsMs).toFixed(2)} | stars ${mean((sample) => sample.starsMs).toFixed(2)} | network ${mean((sample) => sample.networkMs).toFixed(2)} | labels ${mean((sample) => sample.labelsMs).toFixed(2)} | render submit ${mean((sample) => sample.renderSubmitMs).toFixed(2)}`,
       `CPU frame total ${mean((sample) => sample.cpuFrameMs).toFixed(2)} ms`,
-      `Labels: systems ${labels.systemVisible}/${labels.systemCandidates} visible/candidates (${labels.systemTotal} total) | map ${labels.groupVisible}/${labels.groupCandidates} (${labels.groupTotal} total)`,
+      `Labels: systems ${labels.systemVisible}/${labels.systemCandidates} visible/candidates (${labels.systemTotal} total, ${labels.systemDistanceCulled} distant culled) | map ${labels.groupVisible}/${labels.groupCandidates} (${labels.groupTotal} total)`,
       `Renderer: ${renderer.calls} calls | ${renderer.points} points | ${renderer.triangles} triangles | ${renderer.geometries} geometries | ${renderer.textures} textures`,
       `Canvas: ${renderer.width}x${renderer.height} @ ${renderer.pixelRatio.toFixed(2)}x | ${VIEW_MODE_LABELS[this.viewMode]} | clouds ${CLOUD_DENSITY_LABELS[this.cloudDensity]}`,
       `GPU render time: ${gpuText}`,

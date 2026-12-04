@@ -258,6 +258,7 @@ export class SceneManager {
         },
         labels: this.mapLabels?.getPerformanceStats() ?? {
           systemTotal: 0,
+          systemDistanceCulled: 0,
           systemCandidates: 0,
           systemVisible: 0,
           groupTotal: 0,
@@ -273,6 +274,7 @@ export class SceneManager {
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.renderer.dispose();
+    this.mapLabels?.dispose();
     this.performanceOverlay?.dispose();
   }
 }
