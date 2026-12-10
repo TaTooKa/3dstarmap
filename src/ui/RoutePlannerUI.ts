@@ -35,6 +35,28 @@ const MAP_LABEL_SIZES: Array<{ value: MapLabelSize; label: string }> = [
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' },
 ];
+type GraphicsQuality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
+
+const GRAPHICS_QUALITIES: Array<{
+  value: GraphicsQuality;
+  label: string;
+}> = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'ultra', label: 'Ultra' },
+];
+
+const GRAPHICS_QUALITY_SETTINGS: Record<
+  Exclude<GraphicsQuality, 'auto'>,
+  { systemLabels: boolean; cloudDensity: CloudDensity }
+> = {
+  low: { systemLabels: false, cloudDensity: 'off' },
+  medium: { systemLabels: false, cloudDensity: 'low' },
+  high: { systemLabels: true, cloudDensity: 'med' },
+  ultra: { systemLabels: true, cloudDensity: 'high' },
+};
 
 export interface RoutePlannerCallbacks {
   onRoutesChanged: (response: RouteSearchResponse) => void;
@@ -75,6 +97,10 @@ export class RoutePlannerUI {
     HTMLButtonElement
   >();
   private readonly unitButtons = new Map<DistanceUnit, HTMLButtonElement>();
+  private readonly graphicsQualityButtons = new Map<
+    GraphicsQuality,
+    HTMLButtonElement
+  >();
   private readonly cloudDensityButtons = new Map<
     CloudDensity,
     HTMLButtonElement
@@ -89,6 +115,7 @@ export class RoutePlannerUI {
   private readonly sectorLegendEl: HTMLDivElement;
   private readonly securityLegendEl: HTMLDivElement;
   private readonly calculatingEl: HTMLDivElement;
+  private readonly systemLabelsButton: HTMLButtonElement;
   private readonly modeButtons = new Map<ViewColorMode, HTMLButtonElement>();
   private readonly legendControls = new Map<
     Set<string>,
@@ -99,6 +126,7 @@ export class RoutePlannerUI {
   >();
 
   private unit: DistanceUnit = 'ly';
+  private graphicsQuality: GraphicsQuality | null = 'ultra';
   private cloudDensity: CloudDensity = 'high';
   private mapLabelSize: MapLabelSize = 'medium';
   private viewMode: ViewColorMode = 'faction';
@@ -208,6 +236,55 @@ export class RoutePlannerUI {
     distanceUnitsSection.append(distanceUnitsTitle, distanceUnitButtons);
     this.settingsEl.appendChild(distanceUnitsSection);
 
+    const performanceSection = document.createElement('section');
+    performanceSection.className = 'settings-section';
+    const performanceTitle = document.createElement('div');
+    performanceTitle.className = 'field-label';
+    performanceTitle.textContent = 'PERFORMANCE';
+
+    const graphicsQualityTitle = document.createElement('div');
+    graphicsQualityTitle.className = 'field-label';
+    graphicsQualityTitle.textContent = 'GRAPHICS QUALITY';
+    const graphicsQualityControls = document.createElement('div');
+    graphicsQualityControls.className =
+      'settings-quality-options settings-control-row';
+    for (const { value, label } of GRAPHICS_QUALITIES) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `chip-btn ${
+        value === this.graphicsQuality ? 'active' : ''
+      }`;
+      button.textContent = label;
+      button.setAttribute(
+        'aria-pressed',
+        String(value === this.graphicsQuality)
+      );
+      button.addEventListener('click', () => this.setGraphicsQuality(value));
+      this.graphicsQualityButtons.set(value, button);
+      graphicsQualityControls.appendChild(button);
+    }
+
+    const autoQualityHint = document.createElement('div');
+    autoQualityHint.className = 'graphics-quality-hint';
+    autoQualityHint.textContent =
+      'Auto currently uses Ultra; automatic performance adjustment is not enabled yet.';
+    const performanceOverlayBtn = this.makeToggleChip(
+      'Performance Overlay',
+      performanceOverlayInitiallyEnabled,
+      (v) => this.callbacks.onTogglePerformanceOverlay(v)
+    );
+    const performanceControls = document.createElement('div');
+    performanceControls.className = 'settings-control-row';
+    performanceControls.appendChild(performanceOverlayBtn);
+    performanceSection.append(
+      performanceTitle,
+      graphicsQualityTitle,
+      graphicsQualityControls,
+      autoQualityHint,
+      performanceControls
+    );
+    this.settingsEl.appendChild(performanceSection);
+
     const visualSettingsSection = document.createElement('section');
     visualSettingsSection.className = 'settings-section';
     const visualSettingsTitle = document.createElement('div');
@@ -222,13 +299,13 @@ export class RoutePlannerUI {
     const dropsBtn = this.makeToggleChip('Drops', false, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
-    const systemLabelsBtn = this.makeToggleChip('System Labels', true, (v) =>
-      this.callbacks.onToggleSystemLabels(v)
-    );
-    const performanceOverlayBtn = this.makeToggleChip(
-      'Performance Overlay',
-      performanceOverlayInitiallyEnabled,
-      (v) => this.callbacks.onTogglePerformanceOverlay(v)
+    this.systemLabelsButton = this.makeToggleChip(
+      'System Labels',
+      true,
+      (v) => {
+        this.clearGraphicsQualitySelection();
+        this.callbacks.onToggleSystemLabels(v);
+      }
     );
     const fullscreenBtn = document.createElement('button');
     fullscreenBtn.type = 'button';
@@ -271,8 +348,7 @@ export class RoutePlannerUI {
     visualControls.append(
       gridBtn,
       dropsBtn,
-      systemLabelsBtn,
-      performanceOverlayBtn,
+      this.systemLabelsButton,
       fullscreenBtn
     );
     visualSettingsSection.append(
@@ -301,7 +377,10 @@ export class RoutePlannerUI {
         'aria-pressed',
         String(value === this.cloudDensity)
       );
-      button.addEventListener('click', () => this.setCloudDensity(value));
+      button.addEventListener('click', () => {
+        this.setCloudDensity(value);
+        this.clearGraphicsQualitySelection();
+      });
       this.cloudDensityButtons.set(value, button);
       cloudDensityControls.appendChild(button);
     }
@@ -312,7 +391,7 @@ export class RoutePlannerUI {
     mapLabelSizeSection.className = 'settings-section';
     const mapLabelSizeTitle = document.createElement('div');
     mapLabelSizeTitle.className = 'field-label';
-    mapLabelSizeTitle.textContent = 'TEXT LABELS';
+    mapLabelSizeTitle.textContent = 'REGIONAL LABELS';
     const mapLabelSizeControls = document.createElement('div');
     mapLabelSizeControls.className =
       'settings-control-row settings-label-options';
@@ -556,6 +635,41 @@ export class RoutePlannerUI {
       button.setAttribute('aria-pressed', String(isActive));
     }
     this.callbacks.onCloudDensityChange(density);
+  }
+
+  private setGraphicsQuality(quality: GraphicsQuality): void {
+    this.graphicsQuality = quality;
+    const profile =
+      GRAPHICS_QUALITY_SETTINGS[quality === 'auto' ? 'ultra' : quality];
+    this.setCloudDensity(profile.cloudDensity);
+
+    const labelsAreVisible =
+      this.systemLabelsButton.getAttribute('aria-pressed') === 'true';
+    if (labelsAreVisible !== profile.systemLabels) {
+      this.systemLabelsButton.classList.toggle(
+        'active',
+        profile.systemLabels
+      );
+      this.systemLabelsButton.setAttribute(
+        'aria-pressed',
+        String(profile.systemLabels)
+      );
+      this.callbacks.onToggleSystemLabels(profile.systemLabels);
+    }
+
+    for (const [buttonQuality, button] of this.graphicsQualityButtons) {
+      const isActive = buttonQuality === quality;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    }
+  }
+
+  private clearGraphicsQualitySelection(): void {
+    this.graphicsQuality = null;
+    for (const button of this.graphicsQualityButtons.values()) {
+      button.classList.remove('active');
+      button.setAttribute('aria-pressed', 'false');
+    }
   }
 
   private setMapLabelSize(size: MapLabelSize): void {
@@ -982,14 +1096,13 @@ export class RoutePlannerUI {
     initial: boolean,
     onChange: (active: boolean) => void
   ): HTMLButtonElement {
-    let active = initial;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `chip-btn ${active ? 'active' : ''}`;
+    btn.className = `chip-btn ${initial ? 'active' : ''}`;
     btn.textContent = label;
-    btn.setAttribute('aria-pressed', String(active));
+    btn.setAttribute('aria-pressed', String(initial));
     btn.addEventListener('click', () => {
-      active = !active;
+      const active = btn.getAttribute('aria-pressed') !== 'true';
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
       onChange(active);

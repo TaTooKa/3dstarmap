@@ -142,6 +142,24 @@ body,
   gap: 4px;
 }
 
+.settings-quality-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.settings-quality-options .chip-btn {
+  min-width: 0;
+  padding-right: 2px;
+  padding-left: 2px;
+}
+
+.graphics-quality-hint {
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .settings-unit-options .chip-btn {
   flex: 1;
   min-width: 0;
