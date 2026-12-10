@@ -7,9 +7,10 @@ import type { AutoQualityMonitor } from './AutoQualityMonitor';
 import type { JumpNetwork } from './JumpNetwork';
 import type { StarField } from './StarField';
 
-export type CameraRotationMode = 'off' | 'slow' | 'fast';
+export type CameraRotationMode = 'off' | 'slow' | 'med' | 'fast';
 
-const CAMERA_ROTATION_TRANSITION_MS = 1200;
+const CAMERA_ROTATION_TRANSITION_MS = 5000;
+const CAMERA_ROTATION_IDLE_DELAY_MS = 2000;
 
 export interface SceneCallbacks {
   onStarHover?: (
@@ -321,7 +322,7 @@ export class SceneManager {
   private updateAutoRotation(timestamp: number): void {
     const hasBeenIdle =
       !this.hasViewportInteraction ||
-      timestamp - this.lastViewportInteraction >= 3000;
+      timestamp - this.lastViewportInteraction >= CAMERA_ROTATION_IDLE_DELAY_MS;
     const shouldRotate =
       this.cameraRotationMode !== 'off' &&
       !this.controlsInteractionActive &&
@@ -348,9 +349,11 @@ export class SceneManager {
     const baseSpeed =
       this.cameraRotationMode === 'fast'
         ? 2
-        : this.cameraRotationMode === 'slow'
+        : this.cameraRotationMode === 'med'
           ? 0.5
-          : 0;
+          : this.cameraRotationMode === 'slow'
+            ? 0.25
+            : 0;
     this.controls.autoRotate =
       this.autoRotationBlend > 0 &&
       !this.controlsInteractionActive &&

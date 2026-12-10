@@ -72,7 +72,7 @@ async function init() {
       }
     },
   });
-  sceneManager.setCameraRotation('slow');
+  sceneManager.setCameraRotation('med');
   const performanceOverlay = new PerformanceOverlay(
     uiOverlay,
     sceneManager.renderer,

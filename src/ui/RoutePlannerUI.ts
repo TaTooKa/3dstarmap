@@ -47,6 +47,7 @@ const CAMERA_ROTATION_MODES: Array<{
 }> = [
   { value: 'off', label: 'Off' },
   { value: 'slow', label: 'Slow' },
+  { value: 'med', label: 'Med' },
   { value: 'fast', label: 'Fast' },
 ];
 export type GraphicsQuality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
@@ -178,7 +179,7 @@ export class RoutePlannerUI {
   private systemLabelDensity: SystemLabelDensity = 'full';
   private cloudDensity: CloudDensity = 'high';
   private mapLabelSize: MapLabelSize = 'medium';
-  private cameraRotationMode: CameraRotationMode = 'slow';
+  private cameraRotationMode: CameraRotationMode = 'med';
   private viewMode: ViewColorMode = 'faction';
   private readonly selectedSectors = new Set<string>();
   private readonly selectedFactions = new Set<string>();
