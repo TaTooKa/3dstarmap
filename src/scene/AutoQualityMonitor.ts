@@ -2,6 +2,7 @@ export type AutoQualityTier = 'ultra' | 'high' | 'medium' | 'low';
 export type AutoQualityChangeReason =
   | 'startup'
   | 'low-fps'
+  | 'recovery'
   | 'slow-frames';
 
 const QUALITY_TIERS: AutoQualityTier[] = [
@@ -16,7 +17,9 @@ const STARTUP_WARMUP_MS = 2000;
 const TIER_SETTLE_MS = 2000;
 const SLOW_FRAME_MS = 40;
 const SLOW_FRAME_RATIO_LIMIT = 0.1;
+const RECOVERY_FPS_THRESHOLD = 50;
 const POOR_EVALUATIONS_TO_DOWNGRADE = 2;
+const HEALTHY_EVALUATIONS_TO_UPGRADE = 8;
 const FRAME_SAMPLE_CAPACITY = 2048;
 
 interface AutoQualityCallbacks {
@@ -41,6 +44,7 @@ export class AutoQualityMonitor {
   private lastEvaluationTimestamp = 0;
   private ignoreSamplesUntil = 0;
   private poorEvaluationCount = 0;
+  private healthyEvaluationCount = 0;
   private targetUnmetReported = false;
 
   constructor(callbacks: AutoQualityCallbacks) {
@@ -132,28 +136,54 @@ export class AutoQualityMonitor {
     this.poorEvaluationCount = performanceBelowTarget
       ? this.poorEvaluationCount + 1
       : 0;
+    const performanceReadyToRecover =
+      fps >= RECOVERY_FPS_THRESHOLD &&
+      slowFrameRatio <= SLOW_FRAME_RATIO_LIMIT;
+    this.healthyEvaluationCount =
+      !performanceBelowTarget &&
+      this.currentTierIndex > 0 &&
+      performanceReadyToRecover
+        ? this.healthyEvaluationCount + 1
+        : 0;
 
-    if (this.poorEvaluationCount < POOR_EVALUATIONS_TO_DOWNGRADE) return;
-
-    this.poorEvaluationCount = 0;
-    const nextTierIndex = this.currentTierIndex + 1;
-    if (nextTierIndex >= QUALITY_TIERS.length) {
-      if (!this.targetUnmetReported) {
-        this.targetUnmetReported = true;
-        this.callbacks.onTargetUnmet(
-          QUALITY_TIERS[this.currentTierIndex],
-          fps
-        );
+    if (this.poorEvaluationCount >= POOR_EVALUATIONS_TO_DOWNGRADE) {
+      this.poorEvaluationCount = 0;
+      const nextTierIndex = this.currentTierIndex + 1;
+      if (nextTierIndex >= QUALITY_TIERS.length) {
+        if (!this.targetUnmetReported) {
+          this.targetUnmetReported = true;
+          this.callbacks.onTargetUnmet(
+            QUALITY_TIERS[this.currentTierIndex],
+            fps
+          );
+        }
+        return;
       }
+
+      this.currentTierIndex = nextTierIndex;
+      this.resetSamples(timestamp, TIER_SETTLE_MS);
+      this.callbacks.onTierChanged(
+        QUALITY_TIERS[nextTierIndex],
+        fps,
+        fps < 30 ? 'low-fps' : 'slow-frames'
+      );
       return;
     }
 
-    this.currentTierIndex = nextTierIndex;
+    if (
+      this.currentTierIndex === 0 ||
+      this.healthyEvaluationCount < HEALTHY_EVALUATIONS_TO_UPGRADE
+    ) {
+      return;
+    }
+
+    this.currentTierIndex--;
+    this.targetUnmetReported = false;
     this.resetSamples(timestamp, TIER_SETTLE_MS);
     this.callbacks.onTierChanged(
-      QUALITY_TIERS[nextTierIndex],
+      QUALITY_TIERS[this.currentTierIndex],
       fps,
-      fps < 30 ? 'low-fps' : 'slow-frames'
+      'recovery'
     );
   }
 
@@ -165,5 +195,6 @@ export class AutoQualityMonitor {
     this.lastEvaluationTimestamp = timestamp;
     this.ignoreSamplesUntil = timestamp + warmupMs;
     this.poorEvaluationCount = 0;
+    this.healthyEvaluationCount = 0;
   }
 }

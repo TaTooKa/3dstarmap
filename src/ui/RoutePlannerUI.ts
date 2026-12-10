@@ -721,12 +721,19 @@ export class RoutePlannerUI {
 
     this.activeAutoTier = tier;
     this.applyGraphicsQualityProfile(tier);
-    this.autoQualityStatus.textContent =
-      fps === null
-        ? `Auto: ${this.getGraphicsQualityLabel(tier)} — monitoring toward 30 FPS.`
-        : reason === 'slow-frames'
-          ? `Auto: ${this.getGraphicsQualityLabel(tier)} — reduced for frequent slow frames (${fps.toFixed(1)} FPS average).`
-          : `Auto: ${this.getGraphicsQualityLabel(tier)} — ${fps.toFixed(1)} FPS average.`;
+    if (fps === null) {
+      this.autoQualityStatus.textContent =
+        `Auto: ${this.getGraphicsQualityLabel(tier)} — monitoring (down below 30 FPS; up at 50+ FPS).`;
+    } else if (reason === 'slow-frames') {
+      this.autoQualityStatus.textContent =
+        `Auto: ${this.getGraphicsQualityLabel(tier)} — reduced for frequent slow frames (${fps.toFixed(1)} FPS average).`;
+    } else if (reason === 'recovery') {
+      this.autoQualityStatus.textContent =
+        `Auto: ${this.getGraphicsQualityLabel(tier)} — raised after sustained 50+ FPS.`;
+    } else {
+      this.autoQualityStatus.textContent =
+        `Auto: ${this.getGraphicsQualityLabel(tier)} — ${fps.toFixed(1)} FPS average.`;
+    }
   }
 
   public reportAutoQualityLimitReached(

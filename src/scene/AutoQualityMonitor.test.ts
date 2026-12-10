@@ -47,6 +47,28 @@ describe('AutoQualityMonitor', () => {
     expect(onTargetUnmet).toHaveBeenCalledWith('low', 20);
   });
 
+  it('recovers one tier after sustained 50 FPS and does not recover below 50 FPS', () => {
+    const onTierChanged = vi.fn();
+    const onTargetUnmet = vi.fn();
+    const monitor = new AutoQualityMonitor({ onTierChanged, onTargetUnmet });
+
+    monitor.setEnabled(true, 0);
+    feedFrames(monitor, 20, 0, 18000);
+    expect(onTierChanged.mock.calls.at(-1)?.[0]).toBe('medium');
+
+    feedFrames(monitor, 49, 18000, 38000);
+    expect(
+      onTierChanged.mock.calls.filter(([, , reason]) => reason === 'recovery')
+    ).toHaveLength(0);
+
+    feedFrames(monitor, 50, 38000, 53000);
+    const recoveryCalls = onTierChanged.mock.calls.filter(
+      ([, , reason]) => reason === 'recovery'
+    );
+    expect(recoveryCalls).toHaveLength(1);
+    expect(recoveryCalls[0]?.[0]).toBe('high');
+  });
+
   it('does not adapt while disabled', () => {
     const onTierChanged = vi.fn();
     const onTargetUnmet = vi.fn();
