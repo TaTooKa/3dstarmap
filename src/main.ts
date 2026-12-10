@@ -11,6 +11,7 @@ import type {
 } from './logic/types';
 import { JumpNetwork } from './scene/JumpNetwork';
 import { ReferenceGrid } from './scene/ReferenceGrid';
+import { AutoQualityMonitor } from './scene/AutoQualityMonitor';
 import { SceneManager } from './scene/SceneManager';
 import { StarField } from './scene/StarField';
 import { RoutePlannerUI, type ViewColorMode } from './ui/RoutePlannerUI';
@@ -78,6 +79,15 @@ async function init() {
   );
   performanceOverlay.setSceneContext(viewMode, cloudDensity);
   sceneManager.attachPerformanceOverlay(performanceOverlay);
+  const autoQualityMonitor = new AutoQualityMonitor({
+    onTierChanged: (tier, fps, reason) => {
+      routePlanner.setAutoQualityTier(tier, fps, reason);
+    },
+    onTargetUnmet: (tier, fps) => {
+      routePlanner.reportAutoQualityLimitReached(tier, fps);
+    },
+  });
+  sceneManager.attachAutoQualityMonitor(autoQualityMonitor);
 
   sceneManager.scene.add(referenceGrid.group);
   sceneManager.attachStarField(starField);
@@ -122,6 +132,9 @@ async function init() {
     onSystemLabelDensityChange: (density) => {
       mapLabels.setSystemLabelDensity(density);
     },
+    onGraphicsQualityChange: (quality) => {
+      autoQualityMonitor.setEnabled(quality === 'auto');
+    },
     onTogglePerformanceOverlay: (visible) => {
       performanceOverlay.setEnabled(visible);
     },
@@ -144,6 +157,7 @@ async function init() {
       );
     },
   }, performanceOverlayInitiallyEnabled);
+  autoQualityMonitor.setEnabled(true);
 }
 
 init().catch((err) => {

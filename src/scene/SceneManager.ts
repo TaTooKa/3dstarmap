@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { StarNode } from '../logic/types';
 import type { MapLabels } from '../ui/MapLabels';
 import type { PerformanceOverlay } from '../ui/PerformanceOverlay';
+import type { AutoQualityMonitor } from './AutoQualityMonitor';
 import type { JumpNetwork } from './JumpNetwork';
 import type { StarField } from './StarField';
 
@@ -41,6 +42,7 @@ export class SceneManager {
   private jumpNetwork: JumpNetwork | null = null;
   private mapLabels: MapLabels | null = null;
   private performanceOverlay: PerformanceOverlay | null = null;
+  private autoQualityMonitor: AutoQualityMonitor | null = null;
   private callbacks: SceneCallbacks;
 
   private flyToState: FlyToState | null = null;
@@ -103,6 +105,10 @@ export class SceneManager {
 
   public attachPerformanceOverlay(performanceOverlay: PerformanceOverlay): void {
     this.performanceOverlay = performanceOverlay;
+  }
+
+  public attachAutoQualityMonitor(monitor: AutoQualityMonitor): void {
+    this.autoQualityMonitor = monitor;
   }
 
   public flyTo(target: THREE.Vector3, offsetDistance = 5.5, durationMs = 550): void {
@@ -188,6 +194,10 @@ export class SceneManager {
 
   private animate = (timestamp = performance.now()): void => {
     this.rafId = requestAnimationFrame(this.animate);
+    this.autoQualityMonitor?.recordFrame(
+      timestamp,
+      document.visibilityState === 'visible'
+    );
     const profiler = this.performanceOverlay?.isEnabled
       ? this.performanceOverlay
       : null;

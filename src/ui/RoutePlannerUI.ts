@@ -13,6 +13,10 @@ import type {
 } from '../logic/types';
 import { SECURITY_COLORS } from '../logic/types';
 import type { SystemLabelDensity } from './MapLabels';
+import type {
+  AutoQualityChangeReason,
+  AutoQualityTier,
+} from '../scene/AutoQualityMonitor';
 import { addPanelMinimizeControl } from './PanelControls';
 import { formatDistance, toParsecs, type DistanceUnit } from './units';
 
@@ -36,7 +40,7 @@ const MAP_LABEL_SIZES: Array<{ value: MapLabelSize; label: string }> = [
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' },
 ];
-type GraphicsQuality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
+export type GraphicsQuality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
 
 const GRAPHICS_QUALITIES: Array<{
   value: GraphicsQuality;
@@ -90,6 +94,7 @@ export interface RoutePlannerCallbacks {
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
   onSystemLabelDensityChange: (density: SystemLabelDensity) => void;
+  onGraphicsQualityChange: (quality: GraphicsQuality | null) => void;
   onTogglePerformanceOverlay: (visible: boolean) => void;
   onCloudDensityChange: (density: CloudDensity) => void;
   onMapLabelSizeChange: (size: MapLabelSize) => void;
@@ -143,6 +148,7 @@ export class RoutePlannerUI {
   private readonly sectorLegendEl: HTMLDivElement;
   private readonly securityLegendEl: HTMLDivElement;
   private readonly calculatingEl: HTMLDivElement;
+  private readonly autoQualityStatus: HTMLDivElement;
   private readonly modeButtons = new Map<ViewColorMode, HTMLButtonElement>();
   private readonly legendControls = new Map<
     Set<string>,
@@ -153,7 +159,8 @@ export class RoutePlannerUI {
   >();
 
   private unit: DistanceUnit = 'ly';
-  private graphicsQuality: GraphicsQuality | null = 'ultra';
+  private graphicsQuality: GraphicsQuality | null = 'auto';
+  private activeAutoTier: AutoQualityTier = 'ultra';
   private systemLabelDensity: SystemLabelDensity = 'full';
   private cloudDensity: CloudDensity = 'high';
   private mapLabelSize: MapLabelSize = 'medium';
@@ -292,10 +299,10 @@ export class RoutePlannerUI {
       graphicsQualityControls.appendChild(button);
     }
 
-    const autoQualityHint = document.createElement('div');
-    autoQualityHint.className = 'graphics-quality-hint';
-    autoQualityHint.textContent =
-      'Auto currently uses Ultra; automatic performance adjustment is not enabled yet.';
+    this.autoQualityStatus = document.createElement('div');
+    this.autoQualityStatus.className = 'graphics-quality-hint';
+    this.autoQualityStatus.textContent =
+      'Auto starts at Ultra and adjusts if performance stays below 30 FPS.';
     const performanceOverlayBtn = this.makeToggleChip(
       'Performance Overlay',
       performanceOverlayInitiallyEnabled,
@@ -308,7 +315,7 @@ export class RoutePlannerUI {
       performanceTitle,
       graphicsQualityTitle,
       graphicsQualityControls,
-      autoQualityHint,
+      this.autoQualityStatus,
       performanceControls
     );
     this.settingsEl.appendChild(performanceSection);
@@ -688,16 +695,60 @@ export class RoutePlannerUI {
 
   private setGraphicsQuality(quality: GraphicsQuality): void {
     this.graphicsQuality = quality;
-    const profile =
-      GRAPHICS_QUALITY_SETTINGS[quality === 'auto' ? 'ultra' : quality];
-    this.setCloudDensity(profile.cloudDensity);
-    this.setSystemLabelDensity(profile.systemLabelDensity);
-
     for (const [buttonQuality, button] of this.graphicsQualityButtons) {
       const isActive = buttonQuality === quality;
       button.classList.toggle('active', isActive);
       button.setAttribute('aria-pressed', String(isActive));
     }
+
+    if (quality === 'auto') {
+      this.autoQualityStatus.classList.remove('hidden');
+      this.callbacks.onGraphicsQualityChange(quality);
+      return;
+    }
+
+    this.autoQualityStatus.classList.add('hidden');
+    this.applyGraphicsQualityProfile(quality);
+    this.callbacks.onGraphicsQualityChange(quality);
+  }
+
+  public setAutoQualityTier(
+    tier: AutoQualityTier,
+    fps: number | null,
+    reason: AutoQualityChangeReason
+  ): void {
+    if (this.graphicsQuality !== 'auto') return;
+
+    this.activeAutoTier = tier;
+    this.applyGraphicsQualityProfile(tier);
+    this.autoQualityStatus.textContent =
+      fps === null
+        ? `Auto: ${this.getGraphicsQualityLabel(tier)} — monitoring toward 30 FPS.`
+        : reason === 'slow-frames'
+          ? `Auto: ${this.getGraphicsQualityLabel(tier)} — reduced for frequent slow frames (${fps.toFixed(1)} FPS average).`
+          : `Auto: ${this.getGraphicsQualityLabel(tier)} — ${fps.toFixed(1)} FPS average.`;
+  }
+
+  public reportAutoQualityLimitReached(
+    tier: AutoQualityTier,
+    fps: number
+  ): void {
+    if (this.graphicsQuality !== 'auto' || tier !== this.activeAutoTier) return;
+
+    this.autoQualityStatus.textContent =
+      `Auto: Low — ${fps.toFixed(1)} FPS; minimum quality reached.`;
+  }
+
+  private applyGraphicsQualityProfile(
+    quality: Exclude<GraphicsQuality, 'auto'>
+  ): void {
+    const profile = GRAPHICS_QUALITY_SETTINGS[quality];
+    this.setCloudDensity(profile.cloudDensity);
+    this.setSystemLabelDensity(profile.systemLabelDensity);
+  }
+
+  private getGraphicsQualityLabel(tier: AutoQualityTier): string {
+    return tier[0].toUpperCase() + tier.slice(1);
   }
 
   private setSystemLabelDensity(density: SystemLabelDensity): void {
@@ -712,11 +763,14 @@ export class RoutePlannerUI {
   }
 
   private clearGraphicsQualitySelection(): void {
+    if (this.graphicsQuality === null) return;
     this.graphicsQuality = null;
     for (const button of this.graphicsQualityButtons.values()) {
       button.classList.remove('active');
       button.setAttribute('aria-pressed', 'false');
     }
+    this.autoQualityStatus.classList.add('hidden');
+    this.callbacks.onGraphicsQualityChange(null);
   }
 
   private setMapLabelSize(size: MapLabelSize): void {
