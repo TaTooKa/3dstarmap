@@ -304,7 +304,7 @@ export class RoutePlannerUI {
     this.autoQualityStatus.textContent =
       'Auto starts at Ultra and adjusts if performance stays below 30 FPS.';
     const performanceOverlayBtn = this.makeToggleChip(
-      'Performance Overlay',
+      'Toggle Performance Overlay',
       performanceOverlayInitiallyEnabled,
       (v) => this.callbacks.onTogglePerformanceOverlay(v)
     );
@@ -328,16 +328,16 @@ export class RoutePlannerUI {
     const visualControls = document.createElement('div');
     visualControls.className = 'settings-control-row';
 
-    const gridBtn = this.makeToggleChip('Grid', true, (v) =>
+    const gridBtn = this.makeToggleChip('Toggle Grid', true, (v) =>
       this.callbacks.onToggleGrid(v)
     );
-    const dropsBtn = this.makeToggleChip('Drops', false, (v) =>
+    const dropsBtn = this.makeToggleChip('Toggle Star Drops', false, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
     const fullscreenBtn = document.createElement('button');
     fullscreenBtn.type = 'button';
     fullscreenBtn.className = 'chip-btn';
-    fullscreenBtn.textContent = 'Fullscreen';
+    fullscreenBtn.textContent = 'Toggle Fullscreen';
     fullscreenBtn.title = 'Toggle fullscreen mode';
     fullscreenBtn.setAttribute('aria-pressed', 'false');
 
@@ -348,7 +348,7 @@ export class RoutePlannerUI {
 
     const updateFullscreenButton = () => {
       const isFullscreen = document.fullscreenElement !== null;
-      fullscreenBtn.textContent = isFullscreen ? 'Exit fullscreen' : 'Fullscreen';
+      fullscreenBtn.textContent = 'Toggle Fullscreen';
       fullscreenBtn.classList.toggle('active', isFullscreen);
       fullscreenBtn.setAttribute('aria-pressed', String(isFullscreen));
       fullscreenStatus.textContent = '';
