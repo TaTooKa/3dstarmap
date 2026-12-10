@@ -12,6 +12,7 @@ import type {
   StarSectorGraph,
 } from '../logic/types';
 import { SECURITY_COLORS } from '../logic/types';
+import type { SystemLabelDensity } from './MapLabels';
 import { addPanelMinimizeControl } from './PanelControls';
 import { formatDistance, toParsecs, type DistanceUnit } from './units';
 
@@ -48,14 +49,37 @@ const GRAPHICS_QUALITIES: Array<{
   { value: 'ultra', label: 'Ultra' },
 ];
 
+const SYSTEM_LABEL_DENSITIES: Array<{
+  value: SystemLabelDensity;
+  label: string;
+  title: string;
+}> = [
+  { value: 'off', label: 'Off', title: 'Hide all system labels.' },
+  {
+    value: 'few',
+    label: 'Few',
+    title: 'Show labels within 11 pc of the camera.',
+  },
+  {
+    value: 'many',
+    label: 'Many',
+    title: 'Show labels within the current 22 pc limit.',
+  },
+  {
+    value: 'full',
+    label: 'Full',
+    title: 'Show labels at any distance, with a 10% minimum opacity.',
+  },
+];
+
 const GRAPHICS_QUALITY_SETTINGS: Record<
   Exclude<GraphicsQuality, 'auto'>,
-  { systemLabels: boolean; cloudDensity: CloudDensity }
+  { systemLabelDensity: SystemLabelDensity; cloudDensity: CloudDensity }
 > = {
-  low: { systemLabels: false, cloudDensity: 'off' },
-  medium: { systemLabels: false, cloudDensity: 'low' },
-  high: { systemLabels: true, cloudDensity: 'med' },
-  ultra: { systemLabels: true, cloudDensity: 'high' },
+  low: { systemLabelDensity: 'off', cloudDensity: 'off' },
+  medium: { systemLabelDensity: 'few', cloudDensity: 'low' },
+  high: { systemLabelDensity: 'many', cloudDensity: 'med' },
+  ultra: { systemLabelDensity: 'full', cloudDensity: 'high' },
 };
 
 export interface RoutePlannerCallbacks {
@@ -65,7 +89,7 @@ export interface RoutePlannerCallbacks {
   onUnitChange: (unit: DistanceUnit) => void;
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
-  onToggleSystemLabels: (visible: boolean) => void;
+  onSystemLabelDensityChange: (density: SystemLabelDensity) => void;
   onTogglePerformanceOverlay: (visible: boolean) => void;
   onCloudDensityChange: (density: CloudDensity) => void;
   onMapLabelSizeChange: (size: MapLabelSize) => void;
@@ -101,6 +125,10 @@ export class RoutePlannerUI {
     GraphicsQuality,
     HTMLButtonElement
   >();
+  private readonly systemLabelDensityButtons = new Map<
+    SystemLabelDensity,
+    HTMLButtonElement
+  >();
   private readonly cloudDensityButtons = new Map<
     CloudDensity,
     HTMLButtonElement
@@ -115,7 +143,6 @@ export class RoutePlannerUI {
   private readonly sectorLegendEl: HTMLDivElement;
   private readonly securityLegendEl: HTMLDivElement;
   private readonly calculatingEl: HTMLDivElement;
-  private readonly systemLabelsButton: HTMLButtonElement;
   private readonly modeButtons = new Map<ViewColorMode, HTMLButtonElement>();
   private readonly legendControls = new Map<
     Set<string>,
@@ -127,6 +154,7 @@ export class RoutePlannerUI {
 
   private unit: DistanceUnit = 'ly';
   private graphicsQuality: GraphicsQuality | null = 'ultra';
+  private systemLabelDensity: SystemLabelDensity = 'full';
   private cloudDensity: CloudDensity = 'high';
   private mapLabelSize: MapLabelSize = 'medium';
   private viewMode: ViewColorMode = 'faction';
@@ -299,14 +327,6 @@ export class RoutePlannerUI {
     const dropsBtn = this.makeToggleChip('Drops', false, (v) =>
       this.callbacks.onToggleDropLines(v)
     );
-    this.systemLabelsButton = this.makeToggleChip(
-      'System Labels',
-      true,
-      (v) => {
-        this.clearGraphicsQualitySelection();
-        this.callbacks.onToggleSystemLabels(v);
-      }
-    );
     const fullscreenBtn = document.createElement('button');
     fullscreenBtn.type = 'button';
     fullscreenBtn.className = 'chip-btn';
@@ -348,7 +368,6 @@ export class RoutePlannerUI {
     visualControls.append(
       gridBtn,
       dropsBtn,
-      this.systemLabelsButton,
       fullscreenBtn
     );
     visualSettingsSection.append(
@@ -386,6 +405,36 @@ export class RoutePlannerUI {
     }
     cloudDensitySection.append(cloudDensityTitle, cloudDensityControls);
     this.settingsEl.appendChild(cloudDensitySection);
+
+    const systemLabelSection = document.createElement('section');
+    systemLabelSection.className = 'settings-section';
+    const systemLabelTitle = document.createElement('div');
+    systemLabelTitle.className = 'field-label';
+    systemLabelTitle.textContent = 'SYSTEM LABELS';
+    const systemLabelControls = document.createElement('div');
+    systemLabelControls.className =
+      'settings-control-row settings-system-label-options';
+    for (const { value, label, title } of SYSTEM_LABEL_DENSITIES) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `chip-btn ${
+        value === this.systemLabelDensity ? 'active' : ''
+      }`;
+      button.textContent = label;
+      button.title = title;
+      button.setAttribute(
+        'aria-pressed',
+        String(value === this.systemLabelDensity)
+      );
+      button.addEventListener('click', () => {
+        this.clearGraphicsQualitySelection();
+        this.setSystemLabelDensity(value);
+      });
+      this.systemLabelDensityButtons.set(value, button);
+      systemLabelControls.appendChild(button);
+    }
+    systemLabelSection.append(systemLabelTitle, systemLabelControls);
+    this.settingsEl.appendChild(systemLabelSection);
 
     const mapLabelSizeSection = document.createElement('section');
     mapLabelSizeSection.className = 'settings-section';
@@ -642,26 +691,24 @@ export class RoutePlannerUI {
     const profile =
       GRAPHICS_QUALITY_SETTINGS[quality === 'auto' ? 'ultra' : quality];
     this.setCloudDensity(profile.cloudDensity);
-
-    const labelsAreVisible =
-      this.systemLabelsButton.getAttribute('aria-pressed') === 'true';
-    if (labelsAreVisible !== profile.systemLabels) {
-      this.systemLabelsButton.classList.toggle(
-        'active',
-        profile.systemLabels
-      );
-      this.systemLabelsButton.setAttribute(
-        'aria-pressed',
-        String(profile.systemLabels)
-      );
-      this.callbacks.onToggleSystemLabels(profile.systemLabels);
-    }
+    this.setSystemLabelDensity(profile.systemLabelDensity);
 
     for (const [buttonQuality, button] of this.graphicsQualityButtons) {
       const isActive = buttonQuality === quality;
       button.classList.toggle('active', isActive);
       button.setAttribute('aria-pressed', String(isActive));
     }
+  }
+
+  private setSystemLabelDensity(density: SystemLabelDensity): void {
+    if (this.systemLabelDensity === density) return;
+    this.systemLabelDensity = density;
+    for (const [buttonDensity, button] of this.systemLabelDensityButtons) {
+      const isActive = buttonDensity === density;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    }
+    this.callbacks.onSystemLabelDensityChange(density);
   }
 
   private clearGraphicsQualitySelection(): void {

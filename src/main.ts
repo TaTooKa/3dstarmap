@@ -119,8 +119,8 @@ async function init() {
     onToggleDropLines: (visible) => {
       starField.setDropLinesVisible(visible);
     },
-    onToggleSystemLabels: (visible) => {
-      mapLabels.setSystemLabelsVisible(visible);
+    onSystemLabelDensityChange: (density) => {
+      mapLabels.setSystemLabelDensity(density);
     },
     onTogglePerformanceOverlay: (visible) => {
       performanceOverlay.setEnabled(visible);

@@ -6,6 +6,7 @@ import type {
 } from '../logic/types';
 
 export type MapLabelMode = 'sector' | 'faction' | null;
+export type SystemLabelDensity = 'off' | 'few' | 'many' | 'full';
 type SystemLabelMode = 'spectral' | 'sector' | 'faction' | 'security';
 
 interface MapLabel {
@@ -65,14 +66,22 @@ function isInView(position: THREE.Vector3): boolean {
 const LABEL_SMOOTHING_MS = 100;
 const SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE = 20;
 const SYSTEM_LABEL_CULL_DISTANCE = 22;
-const SYSTEM_LABEL_CULL_DISTANCE_SQUARED =
-  SYSTEM_LABEL_CULL_DISTANCE * SYSTEM_LABEL_CULL_DISTANCE;
 const SYSTEM_LABEL_THIRTY_PERCENT_OPACITY = 0.3;
+const SYSTEM_LABEL_FULL_MIN_OPACITY = 0.1;
 
-function getSystemLabelOpacity(distance: number): number {
-  if (distance <= SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE) {
+function getSystemLabelOpacity(
+  distance: number,
+  density: Exclude<SystemLabelDensity, 'off'>
+): number {
+  const distanceScale = density === 'few' ? 0.5 : 1;
+  const fadeStart = SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE * distanceScale;
+  const cullDistance = SYSTEM_LABEL_CULL_DISTANCE * distanceScale;
+  const minimumOpacity =
+    density === 'full' ? SYSTEM_LABEL_FULL_MIN_OPACITY : 0;
+
+  if (distance <= fadeStart) {
     const fadeProgress = THREE.MathUtils.clamp(
-      distance / SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE,
+      distance / fadeStart,
       0,
       1
     );
@@ -80,12 +89,14 @@ function getSystemLabelOpacity(distance: number): number {
   }
 
   const fadeProgress = THREE.MathUtils.clamp(
-    (distance - SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE) /
-      (SYSTEM_LABEL_CULL_DISTANCE - SYSTEM_LABEL_THIRTY_PERCENT_DISTANCE),
+    (distance - fadeStart) / (cullDistance - fadeStart),
     0,
     1
   );
-  return SYSTEM_LABEL_THIRTY_PERCENT_OPACITY * (1 - fadeProgress);
+  return (
+    SYSTEM_LABEL_THIRTY_PERCENT_OPACITY * (1 - fadeProgress) +
+    minimumOpacity * fadeProgress
+  );
 }
 
 export class MapLabels {
@@ -105,7 +116,7 @@ export class MapLabels {
   private mode: MapLabelMode = null;
   private systemLabelMode: SystemLabelMode = 'spectral';
   private size: MapLabelSize = 'medium';
-  private systemLabelsVisible = true;
+  private systemLabelDensity: SystemLabelDensity = 'full';
   private activeFilter: Set<string> | null = null;
   private lastUpdateTime: number | null = null;
   private systemLabelDistanceCulledCount = 0;
@@ -204,11 +215,11 @@ export class MapLabels {
     });
   }
 
-  public setSystemLabelsVisible(visible: boolean): void {
-    if (this.systemLabelsVisible === visible) return;
-    this.systemLabelsVisible = visible;
+  public setSystemLabelDensity(density: SystemLabelDensity): void {
+    if (this.systemLabelDensity === density) return;
+    this.systemLabelDensity = density;
     this.needsUpdate = true;
-    if (!visible) {
+    if (density === 'off') {
       for (const label of this.systemLabels) {
         label.element.classList.remove('system-label-visible');
       }
@@ -266,7 +277,7 @@ export class MapLabels {
   }
 
   public update(camera: THREE.Camera): void {
-    const updateSystemLabels = this.systemLabelsVisible;
+    const updateSystemLabels = this.systemLabelDensity !== 'off';
     const updateMapLabels = this.mode !== null && this.size !== 'off';
     const now = performance.now();
     if (!updateSystemLabels && !updateMapLabels) {
@@ -437,6 +448,9 @@ export class MapLabels {
     layerBounds: DOMRect,
     occluders: DOMRect[]
   ): void {
+    const density = this.systemLabelDensity;
+    if (density === 'off') return;
+
     const projectedPosition = this.projectedPosition;
     const candidates = this.systemCandidates;
     candidates.length = 0;
@@ -464,7 +478,12 @@ export class MapLabels {
       const dy = label.star.y - camera.position.y;
       const dz = label.star.z - camera.position.z;
       const depth = dx * dx + dy * dy + dz * dz;
-      if (depth >= SYSTEM_LABEL_CULL_DISTANCE_SQUARED) {
+      const distanceScale = density === 'few' ? 0.5 : 1;
+      const cullDistance = SYSTEM_LABEL_CULL_DISTANCE * distanceScale;
+      if (
+        density !== 'full' &&
+        depth >= cullDistance * cullDistance
+      ) {
         this.systemLabelDistanceCulledCount++;
         this.hideSystemLabel(label);
         continue;
@@ -488,7 +507,9 @@ export class MapLabels {
         layerBounds.top;
       const left = `${x}px`;
       const top = `${y}px`;
-      const opacity = String(getSystemLabelOpacity(Math.sqrt(depth)));
+      const opacity = String(
+        getSystemLabelOpacity(Math.sqrt(depth), density)
+      );
       if (label.cssLeft !== left) {
         label.element.style.left = left;
         label.cssLeft = left;
