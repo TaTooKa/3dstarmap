@@ -167,6 +167,7 @@ body,
 
 .settings-density-options .chip-btn,
 .settings-system-label-options .chip-btn,
+.settings-camera-rotation-options .chip-btn,
 .settings-label-options .chip-btn {
   flex: 1;
   min-width: 0;

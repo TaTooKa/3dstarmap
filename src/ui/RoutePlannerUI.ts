@@ -17,6 +17,7 @@ import type {
   AutoQualityChangeReason,
   AutoQualityTier,
 } from '../scene/AutoQualityMonitor';
+import type { CameraRotationMode } from '../scene/SceneManager';
 import { addPanelMinimizeControl } from './PanelControls';
 import { formatDistance, toParsecs, type DistanceUnit } from './units';
 
@@ -39,6 +40,14 @@ const MAP_LABEL_SIZES: Array<{ value: MapLabelSize; label: string }> = [
   { value: 'small', label: 'Small' },
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' },
+];
+const CAMERA_ROTATION_MODES: Array<{
+  value: CameraRotationMode;
+  label: string;
+}> = [
+  { value: 'off', label: 'Off' },
+  { value: 'slow', label: 'Slow' },
+  { value: 'fast', label: 'Fast' },
 ];
 export type GraphicsQuality = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
 
@@ -93,6 +102,7 @@ export interface RoutePlannerCallbacks {
   onUnitChange: (unit: DistanceUnit) => void;
   onToggleGrid: (visible: boolean) => void;
   onToggleDropLines: (visible: boolean) => void;
+  onCameraRotationChange: (mode: CameraRotationMode) => void;
   onSystemLabelDensityChange: (density: SystemLabelDensity) => void;
   onGraphicsQualityChange: (quality: GraphicsQuality | null) => void;
   onTogglePerformanceOverlay: (visible: boolean) => void;
@@ -142,6 +152,10 @@ export class RoutePlannerUI {
     MapLabelSize,
     HTMLButtonElement
   >();
+  private readonly cameraRotationButtons = new Map<
+    CameraRotationMode,
+    HTMLButtonElement
+  >();
   private readonly summaryEl: HTMLDivElement;
   private readonly routeListEl: HTMLDivElement;
   private readonly factionLegendEl: HTMLDivElement;
@@ -164,6 +178,7 @@ export class RoutePlannerUI {
   private systemLabelDensity: SystemLabelDensity = 'full';
   private cloudDensity: CloudDensity = 'high';
   private mapLabelSize: MapLabelSize = 'medium';
+  private cameraRotationMode: CameraRotationMode = 'slow';
   private viewMode: ViewColorMode = 'faction';
   private readonly selectedSectors = new Set<string>();
   private readonly selectedFactions = new Set<string>();
@@ -383,6 +398,37 @@ export class RoutePlannerUI {
       fullscreenStatus
     );
     this.settingsEl.appendChild(visualSettingsSection);
+
+    const cameraRotationSection = document.createElement('section');
+    cameraRotationSection.className = 'settings-section';
+    const cameraRotationTitle = document.createElement('div');
+    cameraRotationTitle.className = 'field-label';
+    cameraRotationTitle.textContent = 'CAMERA ROTATION';
+    const cameraRotationControls = document.createElement('div');
+    cameraRotationControls.className =
+      'settings-control-row settings-camera-rotation-options';
+    for (const { value, label } of CAMERA_ROTATION_MODES) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `chip-btn ${
+        value === this.cameraRotationMode ? 'active' : ''
+      }`;
+      button.textContent = label;
+      button.setAttribute(
+        'aria-pressed',
+        String(value === this.cameraRotationMode)
+      );
+      button.addEventListener('click', () =>
+        this.setCameraRotationMode(value)
+      );
+      this.cameraRotationButtons.set(value, button);
+      cameraRotationControls.appendChild(button);
+    }
+    cameraRotationSection.append(
+      cameraRotationTitle,
+      cameraRotationControls
+    );
+    this.settingsEl.appendChild(cameraRotationSection);
 
     const cloudDensitySection = document.createElement('section');
     cloudDensitySection.className = 'settings-section';
@@ -691,6 +737,17 @@ export class RoutePlannerUI {
       button.setAttribute('aria-pressed', String(isActive));
     }
     this.callbacks.onCloudDensityChange(density);
+  }
+
+  private setCameraRotationMode(mode: CameraRotationMode): void {
+    if (this.cameraRotationMode === mode) return;
+    this.cameraRotationMode = mode;
+    for (const [buttonMode, button] of this.cameraRotationButtons) {
+      const isActive = buttonMode === mode;
+      button.classList.toggle('active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    }
+    this.callbacks.onCameraRotationChange(mode);
   }
 
   private setGraphicsQuality(quality: GraphicsQuality): void {

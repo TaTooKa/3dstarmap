@@ -72,6 +72,7 @@ async function init() {
       }
     },
   });
+  sceneManager.setCameraRotation('slow');
   const performanceOverlay = new PerformanceOverlay(
     uiOverlay,
     sceneManager.renderer,
@@ -128,6 +129,9 @@ async function init() {
     },
     onToggleDropLines: (visible) => {
       starField.setDropLinesVisible(visible);
+    },
+    onCameraRotationChange: (mode) => {
+      sceneManager.setCameraRotation(mode);
     },
     onSystemLabelDensityChange: (density) => {
       mapLabels.setSystemLabelDensity(density);

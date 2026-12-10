@@ -7,6 +7,10 @@ import type { AutoQualityMonitor } from './AutoQualityMonitor';
 import type { JumpNetwork } from './JumpNetwork';
 import type { StarField } from './StarField';
 
+export type CameraRotationMode = 'off' | 'slow' | 'fast';
+
+const CAMERA_ROTATION_TRANSITION_MS = 1200;
+
 export interface SceneCallbacks {
   onStarHover?: (
     star: StarNode | null,
@@ -46,6 +50,15 @@ export class SceneManager {
   private callbacks: SceneCallbacks;
 
   private flyToState: FlyToState | null = null;
+  private cameraRotationMode: CameraRotationMode = 'off';
+  private controlsInteractionActive = false;
+  private hasViewportInteraction = false;
+  private lastViewportInteraction = 0;
+  private lastAnimationTimestamp: number | null = null;
+  private autoRotationBlend = 0;
+  private autoRotationTarget = false;
+  private autoRotationTransitionFrom = 0;
+  private autoRotationTransitionStartedAt = 0;
   private pointerDownPos: { x: number; y: number } | null = null;
   private hoveredStarId: string | null = null;
   private rafId = 0;
@@ -75,7 +88,15 @@ export class SceneManager {
     this.controls.minDistance = 0.6;
     this.controls.maxDistance = 80;
     this.controls.addEventListener('start', () => {
+      this.controlsInteractionActive = true;
+      this.hasViewportInteraction = true;
+      this.controls.autoRotate = false;
       this.flyToState = null;
+    });
+    this.controls.addEventListener('end', () => {
+      this.controlsInteractionActive = false;
+      this.hasViewportInteraction = true;
+      this.lastViewportInteraction = performance.now();
     });
 
     this.bindPointerEvents();
@@ -111,7 +132,14 @@ export class SceneManager {
     this.autoQualityMonitor = monitor;
   }
 
+  public setCameraRotation(mode: CameraRotationMode): void {
+    this.cameraRotationMode = mode;
+    this.updateAutoRotation(performance.now());
+  }
+
   public flyTo(target: THREE.Vector3, offsetDistance = 5.5, durationMs = 550): void {
+    this.hasViewportInteraction = true;
+    this.controls.autoRotate = false;
     const offset = this.camera.position
       .clone()
       .sub(this.controls.target)
@@ -221,11 +249,22 @@ export class SceneManager {
 
       if (t >= 1) {
         this.flyToState = null;
+        this.lastViewportInteraction = timestamp;
       }
     }
 
+    this.updateAutoRotation(timestamp);
+
     let phaseStart = profiler ? performance.now() : 0;
-    this.controls.update();
+    const deltaTime =
+      this.lastAnimationTimestamp === null
+        ? 0
+        : Math.min(
+            0.1,
+            Math.max(0, (timestamp - this.lastAnimationTimestamp) / 1000)
+          );
+    this.lastAnimationTimestamp = timestamp;
+    this.controls.update(deltaTime);
     const controlsMs = profiler ? performance.now() - phaseStart : 0;
 
     phaseStart = profiler ? performance.now() : 0;
@@ -278,6 +317,46 @@ export class SceneManager {
       });
     }
   };
+
+  private updateAutoRotation(timestamp: number): void {
+    const hasBeenIdle =
+      !this.hasViewportInteraction ||
+      timestamp - this.lastViewportInteraction >= 3000;
+    const shouldRotate =
+      this.cameraRotationMode !== 'off' &&
+      !this.controlsInteractionActive &&
+      !this.flyToState &&
+      hasBeenIdle;
+
+    if (shouldRotate !== this.autoRotationTarget) {
+      this.autoRotationTarget = shouldRotate;
+      this.autoRotationTransitionFrom = this.autoRotationBlend;
+      this.autoRotationTransitionStartedAt = timestamp;
+    }
+
+    const progress = Math.min(
+      1,
+      (timestamp - this.autoRotationTransitionStartedAt) /
+        CAMERA_ROTATION_TRANSITION_MS
+    );
+    const easedProgress = progress * progress * (3 - 2 * progress);
+    this.autoRotationBlend =
+      this.autoRotationTransitionFrom +
+      ((this.autoRotationTarget ? 1 : 0) - this.autoRotationTransitionFrom) *
+        easedProgress;
+
+    const baseSpeed =
+      this.cameraRotationMode === 'fast'
+        ? 2
+        : this.cameraRotationMode === 'slow'
+          ? 0.5
+          : 0;
+    this.controls.autoRotate =
+      this.autoRotationBlend > 0 &&
+      !this.controlsInteractionActive &&
+      !this.flyToState;
+    this.controls.autoRotateSpeed = baseSpeed * this.autoRotationBlend;
+  }
 
   public dispose(): void {
     cancelAnimationFrame(this.rafId);
